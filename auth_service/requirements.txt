@@ -1,0 +1,11 @@
+flask
+flask-sqlalchemy
+flask-cors
+psycopg2-binary
+pyjwt
+bcrypt
+python-dotenv
+pillow
+gunicorn
+opencv-python-headless>=4.8,<5
+numpy
