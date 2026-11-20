@@ -9,3 +9,4 @@ pillow
 gunicorn
 opencv-python-headless>=4.8,<5
 numpy
+requests

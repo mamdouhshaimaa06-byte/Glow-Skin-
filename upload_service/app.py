@@ -16,8 +16,10 @@ from PIL import Image
 
 try:
     from upload_service.quality import check_image_quality  # when run with gunicorn / as a package
+    from upload_service.ai_model.inference import predict_skin_type
 except ImportError:
     from quality import check_image_quality  # when run as: python upload_service/app.py
+    from ai_model.inference import predict_skin_type
 
 load_dotenv()
 
@@ -176,7 +178,52 @@ def get_photo(photo_id):
     if photo is None or photo.user_id != user_id:
         return error("Photo not found", 404)
     return send_from_directory(UPLOAD_DIR, photo.filename, mimetype=photo.content_type)
+@app.post("/upload/analyze")
+def analyze():
+    """Checks the photo, saves it, and returns the predicted skin type."""
+    user_id = current_user_id()
+    if user_id is None:
+        return error("Not authenticated", 401)
 
+    file, fmt, err = load_uploaded_image()
+    if err:
+        return err
+
+    if QUALITY_CHECK_ON:
+        result = run_quality_check(file)
+        if not result["ok"]:
+            return jsonify({
+                "detail": result["message"],
+                "code": result["code"],
+                "metrics": result["metrics"],
+            }), 422
+
+    filename = f"{uuid.uuid4().hex}.{ALLOWED_FORMATS[fmt]}"
+    path = os.path.join(UPLOAD_DIR, filename)
+    file.save(path)
+
+    try:
+        prediction = predict_skin_type(path)
+    except Exception as exc:
+        print(f"Skin analysis failed: {exc}")
+        os.remove(path)
+        return error("Skin analysis failed, please try again", 502)
+
+    photo = Photo(
+        user_id=user_id,
+        filename=filename,
+        original_name=file.filename[:255],
+        content_type="image/jpeg" if fmt == "JPEG" else "image/png",
+        size_bytes=os.path.getsize(path),
+    )
+    db.session.add(photo)
+    db.session.commit()
+
+    return jsonify({
+        "photo_id": photo.id,
+        "skin_type": prediction["skin_type"],
+        "confidence": prediction["confidence"],
+    }), 201
 
 with app.app_context():
     db.create_all()  # DEV: creates the table if missing
