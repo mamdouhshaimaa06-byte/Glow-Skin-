@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "387604768049",
+    "project_id": "glow-skin-5af56",
+    "storage_bucket": "glow-skin-5af56.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:387604768049:android:2a836060c98e2ae075fc10",
+        "android_client_info": {
+          "package_name": "com.example.glow_skin"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "387604768049-d1js3me9p50bgkno4sic52vhqgku3ivi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.glow_skin",
+            "certificate_hash": "b2b46a71d5938787cae149355b1c39c1c8e65065"
+          }
+        },
+        {
+          "client_id": "387604768049-1liplfcmpkt5gqip36f7lkppofjc2h2a.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZhTJXjxV1ZHSW8zv-a6pJh1a4xtVQJVk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "387604768049-1liplfcmpkt5gqip36f7lkppofjc2h2a.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

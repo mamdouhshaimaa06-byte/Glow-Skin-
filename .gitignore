@@ -1,26 +1,39 @@
-venv/
-__pycache__/
-*.pyc
-.env
-upload_service/uploads/
-# Secrets
-.env
+# ============ Backend ============
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+backend/*.pyc
+backend/*.pyo
+backend/.pytest_cache/
+backend/.env
+backend/uploads/
+backend/instance/
+backend/*.db
 
-# Python
-venv/
-.venv/
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
+# ============ Frontend ============
+frontend/.dart_tool/
+frontend/build/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/.packages
+frontend/ios/Pods/
+frontend/android/.gradle/
+frontend/android/local.properties
+frontend/android/key.properties
+frontend/pubspec.lock
 
-# Uploaded files
-upload_service/uploads/
-
-# IDE / OS
+# ============ IDE ============
 .vscode/
 .idea/
+*.iml
+*.swp
+
+# ============ OS ============
 .DS_Store
 Thumbs.db
-Glow-Skin-/ 
-Glow-Skin-/
+
+# ============ Logs ============
+*.log
+
+# ============ Secrets ============
+.env
