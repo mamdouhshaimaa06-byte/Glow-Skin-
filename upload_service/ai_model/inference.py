@@ -1,8 +1,10 @@
 import base64
+import io
 import os
 
 import requests
 from dotenv import load_dotenv
+from PIL import Image
 
 load_dotenv()
 
@@ -19,8 +21,16 @@ def predict_skin_type(image_path):
     if not api_key:
         raise RuntimeError("ROBOFLOW_API_KEY is missing in .env")
 
-    with open(image_path, "rb") as f:
-        image_b64 = base64.b64encode(f.read()).decode()
+    # 👇 التعديل الوحيد: تصغير الصورة قبل الرفع
+    img = Image.open(image_path).convert("RGB")
+    if max(img.size) > 640:
+        ratio = 640 / max(img.size)
+        new_size = (int(img.width * ratio), int(img.height * ratio))
+        img = img.resize(new_size, Image.Resampling.LANCZOS)
+
+    buffer = io.BytesIO()
+    img.save(buffer, format="JPEG", quality=85)
+    image_b64 = base64.b64encode(buffer.getvalue()).decode()
 
     resp = requests.post(
         URL,

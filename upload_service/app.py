@@ -6,6 +6,7 @@ It also does not touch the auth service's tables (photos.user_id is just a numbe
 import os
 import uuid
 from datetime import datetime, timezone
+import time  # 👈 ضيفي السطر ده
 
 import jwt
 from dotenv import load_dotenv
@@ -180,17 +181,23 @@ def get_photo(photo_id):
     return send_from_directory(UPLOAD_DIR, photo.filename, mimetype=photo.content_type)
 @app.post("/upload/analyze")
 def analyze():
-    """Checks the photo, saves it, and returns the predicted skin type."""
+    total_start = time.time()
+    print("⏱️ [BACKEND] ========== ANALYZE START ==========")
+    
     user_id = current_user_id()
     if user_id is None:
         return error("Not authenticated", 401)
 
+    load_start = time.time()
     file, fmt, err = load_uploaded_image()
+    print(f"⏱️ [BACKEND] Load image: {(time.time() - load_start) * 1000:.0f}ms")
     if err:
         return err
 
     if QUALITY_CHECK_ON:
+        qc_start = time.time()
         result = run_quality_check(file)
+        print(f"⏱️ [BACKEND] Quality check: {(time.time() - qc_start) * 1000:.0f}ms")
         if not result["ok"]:
             return jsonify({
                 "detail": result["message"],
@@ -198,17 +205,22 @@ def analyze():
                 "metrics": result["metrics"],
             }), 422
 
+    save_start = time.time()
     filename = f"{uuid.uuid4().hex}.{ALLOWED_FORMATS[fmt]}"
     path = os.path.join(UPLOAD_DIR, filename)
     file.save(path)
+    print(f"⏱️ [BACKEND] Save image: {(time.time() - save_start) * 1000:.0f}ms")
 
     try:
+        ai_start = time.time()
         prediction = predict_skin_type(path)
+        print(f"⏱️ [BACKEND] AI prediction: {(time.time() - ai_start) * 1000:.0f}ms")
     except Exception as exc:
         print(f"Skin analysis failed: {exc}")
         os.remove(path)
         return error("Skin analysis failed, please try again", 502)
 
+    db_start = time.time()
     photo = Photo(
         user_id=user_id,
         filename=filename,
@@ -218,6 +230,10 @@ def analyze():
     )
     db.session.add(photo)
     db.session.commit()
+    print(f"⏱️ [BACKEND] DB save: {(time.time() - db_start) * 1000:.0f}ms")
+
+    print(f"⏱️ [BACKEND] TOTAL: {(time.time() - total_start) * 1000:.0f}ms")
+    print("⏱️ [BACKEND] ========== ANALYZE END ==========")
 
     return jsonify({
         "photo_id": photo.id,

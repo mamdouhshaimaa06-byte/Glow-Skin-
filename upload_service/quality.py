@@ -1,8 +1,7 @@
-
 """Photo quality validation before saving or sending an image to the AI model."""
 
 import os
-
+import time
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
@@ -121,8 +120,13 @@ def _detect_faces(rgb: np.ndarray):
 
 def check_image_quality(pil_image: Image.Image) -> dict:
 
+    # 👇 قياس exif_transpose
+    t0 = time.time()
+
     # 1. Correct image orientation
     img = ImageOps.exif_transpose(pil_image).convert("RGB")
+
+    print(f"⏱️ [QUALITY] exif_transpose: {(time.time() - t0) * 1000:.0f}ms")
 
     width, height = img.size
 
@@ -148,6 +152,9 @@ def check_image_quality(pil_image: Image.Image) -> dict:
             metrics,
         )
 
+    # 👇 قياس resize
+    t1 = time.time()
+
     # 3. Resize while preserving aspect ratio
     # The longest dimension will be at most ANALYSIS_WIDTH.
     scale = min(
@@ -163,7 +170,17 @@ def check_image_quality(pil_image: Image.Image) -> dict:
         Image.Resampling.LANCZOS,
     )
 
+    print(f"⏱️ [QUALITY] resize: {(time.time() - t1) * 1000:.0f}ms")
+
+    # 👇 قياس np.array
+    t2 = time.time()
+
     rgb = np.array(analysis_img)
+
+    print(f"⏱️ [QUALITY] np.array: {(time.time() - t2) * 1000:.0f}ms")
+
+    # 👇 قياس brightness
+    t3 = time.time()
 
     gray = cv2.cvtColor(
         rgb,
@@ -172,6 +189,8 @@ def check_image_quality(pil_image: Image.Image) -> dict:
 
     # 4. Check brightness
     brightness = float(gray.mean())
+
+    print(f"⏱️ [QUALITY] brightness: {(time.time() - t3) * 1000:.0f}ms")
 
     metrics["brightness"] = round(brightness, 1)
 
@@ -191,10 +210,15 @@ def check_image_quality(pil_image: Image.Image) -> dict:
             metrics,
         )
 
+    # 👇 قياس blur
+    t4 = time.time()
+
     # 5. Check blur
     blur_score = float(
         cv2.Laplacian(gray, cv2.CV_64F).var()
     )
+
+    print(f"⏱️ [QUALITY] blur: {(time.time() - t4) * 1000:.0f}ms")
 
     metrics["blur_score"] = round(blur_score, 1)
 
@@ -206,8 +230,13 @@ def check_image_quality(pil_image: Image.Image) -> dict:
             metrics,
         )
 
+    # 👇 قياس YuNet
+    t5 = time.time()
+
     # 6. Check face detector
     faces, detector = _detect_faces(rgb)
+
+    print(f"⏱️ [QUALITY] yunet: {(time.time() - t5) * 1000:.0f}ms")
 
     metrics["face_detector"] = detector
 
