@@ -1,0 +1,554 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'locale_provider.dart';
+
+class AppStrings {
+  AppStrings._();
+
+  static const Map<String, Map<String, String>> _localizedValues = {
+    'en': {
+      // Brand
+      'app_name': 'Glowy Skin',
+      'logo_1': 'Glowy ',
+      'logo_2': 'Skin',
+
+      // Common
+      'skip': 'Skip',
+      'next': 'Next',
+
+      // Auth
+      'welcome_back': 'Welcome back',
+      'login': 'Log in',
+      'register': 'Create account',
+      'email': 'Email Address',
+      'password': 'Password',
+      'forgot_password': 'Forgot password?',
+      'new_here': 'New here?',
+      'already_have_account': 'Already have an account?',
+
+      // Home
+      'greet_morning': 'Good morning,',
+      'greet_afternoon': 'Good afternoon,',
+      'greet_evening': 'Good evening,',
+      'hi_name': 'Hi, {name}',
+      'todays_routine': "Today's Routine",
+      'open': 'Open',
+      'routine_morning': 'Morning',
+      'routine_evening': 'Evening',
+      'last_analysis': 'Your last analysis',
+      'view_all': 'View all',
+      'progress_soon': 'Progress Tracker coming soon!',
+      'cancel': 'Cancel',
+      'open_settings': 'Open Settings',
+      'not_now': 'Not Now',
+      'allow': 'Allow',
+      'cam_needed_title': 'Camera Permission Needed',
+      'cam_needed_body':
+          'We need camera access to analyze your skin. Please enable it in settings.',
+      'cam_access_title': 'Camera Access',
+      'cam_access_body':
+          'Glowy Skin needs camera access to analyze your skin. Your photos are processed securely and are not shared.',
+      'cam_required_snack': 'Camera permission is required to take a photo.',
+      'cam_open_fail':
+          "Couldn't open the camera. Allow camera access in Settings.",
+      'gallery_open_fail':
+          "Couldn't open your photos. Allow photo access in Settings.",
+
+      // Profile
+      'profile': 'Profile',
+      'settings': 'Settings',
+      'dark_mode': 'Dark Mode',
+      'language': 'Language',
+      'notifications': 'Notifications',
+      'logout': 'Log out',
+
+      // Navigation
+      'home': 'Home',
+      'routine': 'Routine',
+      'products': 'Products',
+
+      // Routine
+      'your_routine': 'Your Routine',
+      'morning': 'Morning',
+      'evening': 'Evening',
+      'your_skin_routine_title': 'Your Skin Routine',
+      'steps_done_today': '{done} of {total} steps done today',
+      'routine_saved_toast': 'Routine saved ✅',
+      'save_my_routine_btn': 'Save my routine',
+      'view_product': 'View product',
+
+      // Splash
+      'know_your_skin': 'Know your skin',
+
+      // Onboarding 1
+      'scan_your_skin': 'Scan your skin',
+      'oily_skin_lower': 'Oily skin',
+      'concerns': 'Concerns',
+      'acne': 'Acne',
+      'dark_spots': 'Dark spots',
+      'blackheads': 'Blackheads',
+
+      // Onboarding 2
+      'onb2_title': 'Your skin\nYour routine',
+      'onb2_desc_before': '',
+      'onb2_desc_after':
+          ' turns your skin analysis into\na personalized morning and evening routine.\nSimple steps, matched to your skin needs.',
+
+      // Results
+      'your_result': 'Your result',
+      'your_skin_type': 'Your Skin Type',
+      'oily_skin': 'Oily Skin',
+      'dry_skin': 'Dry Skin',
+      'normal_skin': 'Normal Skin',
+      'combination_skin': 'Combination Skin',
+      'sensitive_skin': 'Sensitive Skin',
+      'detected_concerns': 'Detected concerns',
+      'concerns_found': '{n} found',
+      'high': 'High',
+      'medium': 'Medium',
+      'low': 'Low',
+      'view_routine': 'View Routine',
+      'retake_scan': 'Retake scan',
+      'disclaimer': 'Cosmetic insights, not a medical diagnosis.',
+      'analyzing_title': 'Your Skin Analysis',
+      // Onboarding 3
+      'onb3_title': 'Your skin glows\nweek after week',
+      'skin_progress': 'Your skin progress',
+      'rough_skin': 'Rough skin',
+      'getting_better': 'Getting better →',
+      'glowing_skin': 'Glowing skin',
+      'weekly_checkins': 'Your weekly check-ins',
+      'whats_getting_better': 'What is getting better?',
+      'fewer_blackheads': 'Fewer blackheads',
+      'fewer_breakouts': 'Fewer breakouts',
+      'lighter_dark_spots': 'Lighter dark spots',
+      'week_n': 'Week {n}',
+      'get_started': 'Get Started',
+
+      // Shelf
+      'shelf_cleanse': '01 · CLEANSE',
+      'shelf_treat': '02 · TREAT',
+      'shelf_restore': '03 · RESTORE',
+
+      // Scan card
+      'btn_take_photo': 'Take Photo',
+      'btn_upload': 'Upload',
+
+      // Tips
+      'tips_title': 'Tips for a better scan',
+      'tip_light': 'Natural light',
+      'tip_light_sub': 'Face a window',
+      'tip_nomakeup': 'No makeup',
+      'tip_nomakeup_sub': 'Bare skin',
+      'tip_face': 'Face forward',
+      'tip_face_sub': 'Look straight',
+      'photos_private': 'Your photos stay private',
+
+      // Routine mini card
+      'steps_progress': '{done}/{total} done',
+
+      // Nav bar
+      'nav_progress': 'Progress',
+      'nav_profile': 'Profile',
+
+      // Login
+      'login_title': 'Welcome\nback',
+      'login_sub': 'A little care, every day.',
+      'enter_email': 'Enter your email',
+      'enter_password': 'Enter your password',
+      'valid_email': 'Enter a valid email',
+      'password_required': 'Enter your password',
+      'or_continue': 'or continue with',
+      'continue_google': 'Continue with Google',
+      'private_tagline': 'Private. Personal. Always yours.',
+      'create_an_account': 'Create an account',
+      'welcome_toast': 'Welcome! ✅',
+      'welcome_back_toast': 'Welcome back! ✅',
+      'login_failed': 'Login failed',
+      'google_failed': 'Google Sign-In failed',
+      'google_token_failed': 'Failed to get Google token',
+      'google_error': 'Google Sign-In error',
+
+      // Register
+      'create_your_account': 'Create your account',
+      'start_routine_sub': 'Start your healthy skin routine',
+      'full_name': 'Full Name',
+      'enter_name': 'Enter your name',
+      'confirm_password': 'Confirm Password',
+      'confirm_password_hint': 'Confirm your password',
+      'at_least_8': 'At least 8 characters',
+      'passwords_dont_match': 'Passwords do not match',
+      'agree_terms': 'By creating an account, you agree to our ',
+      'terms_privacy': 'Terms & Privacy Policy',
+      'agree_required': 'Please agree to the Terms & Privacy Policy',
+      'something_wrong': 'Something went wrong',
+
+      // Product Details
+      'product_details': 'Product Details',
+      'key_ingredients': 'Key ingredients',
+      'view_all_ingredients': 'View all ingredients >',
+      'buy_now': 'Buy Now',
+      'similar_products': 'Similar products',
+      'add_to_favorites': 'Add to favorites',
+      'remove_from_favorites': 'Remove from favorites',
+      'back': 'Back',
+
+      // Forgot Password
+      'forgot_your_password': 'Forgot your password?',
+      'forgot_subtitle':
+          "No worries. Enter your email and we'll\nsend you a 6-digit code to reset it.",
+      'email_hint_example': 'sarah@example.com',
+      'enter_email_required': 'Please enter your email',
+      'send_code': 'Send code',
+      'back_to_login': 'Back to log in',
+      'data_safe': 'Your data is safe with us',
+      'failed_send_code': 'Failed to send code',
+
+      // Verify Code
+      'check_your_email': 'Check your email',
+      'we_sent_code_to': 'We sent a 6-digit code to\n',
+      'resend_code_in': 'Resend code in ',
+      'resend_code': 'Resend code',
+      'sending': 'Sending...',
+      'new_code_sent': 'New code sent! ✅',
+      'failed_to_resend': 'Failed to resend',
+      'code_expired': 'Code expired. Please request a new one.',
+      'account_created': 'Account created successfully! ✅',
+      'verification_failed': 'Verification failed',
+      'verify': 'Verify',
+      'wrong_email': 'Wrong email? ',
+      'change_it': 'Change it',
+
+      // Reset Password
+      'create_new_password': 'Create new password',
+      'reset_password_subtitle':
+          'Make it strong and different from\nyour previous password.',
+      'new_password': 'New Password',
+      'please_enter_password': 'Please enter a password',
+      'use_at_least_8': 'Use at least 8 characters',
+      'please_confirm_password': 'Please confirm your password',
+      'reset_password': 'Reset password',
+      'password_reset_success': 'Password reset successful! ✅',
+      'failed_reset_password': 'Failed to reset password',
+      'strength_weak': 'Weak',
+      'strength_fair': 'Fair',
+      'strength_good': 'Good',
+      'strength_strong': 'Strong',
+
+      'lets_understand': "Let's understand your skin",
+
+      'password_updated': 'Password updated',
+      'password_updated_desc':
+          'Your password has been changed.\nYou can now log in with it.',
+
+      'product_name_placeholder': '[Product name]',
+      'price_placeholder': '\$—',
+      'an_step_done': 'Detecting skin type',
+      'an_step_blackheads': 'Detecting blackheads...',
+      'an_step_darkspots': 'Checking dark spots...',
+      'ai_progress': 'AI analysis in progress',
+      'photo_private': 'Your photo stays private',
+
+      'analysis_failed': 'Analysis failed. Please try again.',
+      'unknown_skin': 'Unknown',
+    },
+
+    'ar': {
+      'analysis_failed': 'فشل التحليل. حاول مرة أخرى.',
+      'unknown_skin': 'غير معروف',
+
+      'product_name_placeholder': 'اسم المنتج',
+      'price_placeholder': '—جنيه',
+
+      // Brand
+      'app_name': 'Glowy Skin',
+      'logo_1': 'Glowy ', // 👈 سيبي المسافة بعد الحرف
+      'logo_2': 'Skin',
+
+      // Common
+      'skip': 'تخطي',
+      'next': 'التالي',
+
+      'password_updated': 'تم تحديث كلمة المرور',
+      'password_updated_desc':
+          'تم تغيير كلمة المرور.\nيمكنك الآن تسجيل الدخول بها.',
+
+      // Auth
+      'welcome_back': 'اهلاً بعودتك',
+      'login': 'تسجيل الدخول',
+      'register': 'إنشاء حساب',
+      'email': 'البريد الإلكتروني',
+      'password': 'كلمة المرور',
+      'forgot_password': 'نسيت كلمة المرور؟',
+      'new_here': 'جديد هنا؟',
+      'already_have_account': 'لديك حساب بالفعل؟',
+
+      'lets_understand': 'خلينا نفهم بشرتك',
+      // Home
+      'greet_morning': 'صباح الخير،',
+      'greet_afternoon': 'نهارك سعيد،',
+      'greet_evening': 'مساء الخير،',
+      'hi_name': 'أهلاً، {name}',
+      'todays_routine': 'روتينك',
+      'open': 'فتح',
+      'routine_morning': 'الصباح',
+      'routine_evening': 'المساء',
+      'last_analysis': 'آخر تحليل',
+      'view_all': 'عرض الكل',
+      'progress_soon': 'تتبّع التقدّم قريباً!',
+      'cancel': 'إلغاء',
+      'open_settings': 'فتح الإعدادات',
+      'not_now': 'ليس الآن',
+      'allow': 'سماح',
+      'cam_needed_title': 'مطلوب إذن الكاميرا',
+      'cam_needed_body':
+          'نحتاج الوصول للكاميرا لتحليل بشرتك. من فضلك فعّله من الإعدادات.',
+      'cam_access_title': 'الوصول للكاميرا',
+      'cam_access_body':
+          'جلوي سكن يحتاج الوصول للكاميرا لتحليل بشرتك. صورك تُعالج بأمان ولا تتم مشاركتها.',
+      'cam_required_snack': 'إذن الكاميرا مطلوب لالتقاط صورة.',
+      'cam_open_fail':
+          'تعذّر فتح الكاميرا. اسمح بالوصول للكاميرا من الإعدادات.',
+      'gallery_open_fail': 'تعذّر فتح الصور. اسمح بالوصول للصور من الإعدادات.',
+
+      // Profile
+      'profile': 'الملف الشخصي',
+      'settings': 'الإعدادات',
+      'dark_mode': 'الوضع الداكن',
+      'language': 'اللغة',
+      'notifications': 'الإشعارات',
+      'logout': 'تسجيل الخروج',
+
+      // Navigation
+      'home': 'الرئيسية',
+      'routine': 'الروتين',
+      'products': 'المنتجات',
+
+      // Routine
+      'your_routine': 'روتينك',
+      'morning': 'الصباح', // 👈 اتعدّل
+      'evening': 'المساء', // 👈 اتعدّل
+      'your_skin_routine_title': 'روتين بشرتك',
+      'steps_done_today': '{done} من {total} خطوات اليوم', // 👈 اتعدّل
+      'routine_saved_toast': 'تم حفظ الروتين ✅',
+      'save_my_routine_btn': 'حفظ روتيني',
+      'view_product': 'عرض المنتج',
+
+      // Splash
+      'know_your_skin': 'اعرف بشرتك',
+
+      // Onboarding 1
+      'scan_your_skin': 'اعرف بشرتك',
+      'oily_skin_lower': 'بشرة دهنية',
+      'concerns': 'المشاكل',
+      'acne': 'حب الشباب',
+      'dark_spots': 'البقع الداكنة',
+      'blackheads': 'الرؤوس السوداء',
+
+      // Onboarding 2
+      'onb2_title': 'بشرتك\nروتينك',
+      'onb2_desc_before': 'يحوّل ',
+      'onb2_desc_after':
+          ' نتيجة تحليل بشرتك إلى\nروتين صباحي ومسائي مخصص،\nبخطوات بسيطة تناسب احتياج بشرتك.',
+
+      // Results
+      'your_result': 'نتيجة بشرتك',
+      'your_skin_type': 'نوع بشرتك',
+      'oily_skin': 'بشرة دهنية',
+      'dry_skin': 'بشرة جافة',
+      'normal_skin': 'بشرة عادية',
+      'combination_skin': 'بشرة مختلطة',
+      'sensitive_skin': 'بشرة حساسة',
+      'detected_concerns': 'المشاكل المكتشفة',
+      'concerns_found': '{n} مشاكل',
+      'high': 'مرتفعة',
+      'medium': 'متوسطة',
+      'low': 'منخفضة',
+      'view_routine': 'عرض الروتين',
+      'retake_scan': 'إعادة الفحص',
+      'disclaimer': 'نصائح تجميلية، وليست تشخيصاً طبياً.',
+
+      // Onboarding 3
+      'onb3_title': 'بشرتك تتألق\nأسبوعاً بعد أسبوع',
+      'skin_progress': 'تقدّم بشرتك',
+      'rough_skin': 'بشرة خشنة',
+      'getting_better': 'تتحسّن ←',
+      'glowing_skin': 'بشرة متألقة',
+      'weekly_checkins': 'متابعتك الأسبوعية',
+      'whats_getting_better': 'ما الذي يتحسّن؟',
+      'fewer_blackheads': 'رؤوس سوداء أقل',
+      'fewer_breakouts': 'حبوب أقل',
+      'lighter_dark_spots': 'بقع داكنة أفتح',
+      'week_n': 'الأسبوع {n}',
+      'get_started': 'ابدأ الآن',
+
+      // Shelf
+      'shelf_cleanse': '01 · تنظيف',
+      'shelf_treat': '02 · علاج',
+      'shelf_restore': '03 · ترميم',
+
+      // Scan card
+      'btn_take_photo': 'التقاط صورة',
+      'btn_upload': 'رفع صورة',
+
+      // Tips
+      'tips_title': 'نصائح التصوير',
+      'tip_light': 'ضوء طبيعي',
+      'tip_light_sub': 'قرب النافذة',
+      'tip_nomakeup': 'بدون مكياج',
+      'tip_nomakeup_sub': 'بشرة نظيفة',
+      'tip_face': 'الوجه للأمام',
+      'tip_face_sub': 'نظرة مباشرة',
+      'photos_private': 'صورك تبقى خاصة',
+
+      // Routine mini card
+      'steps_progress': '{done} من {total} خطوات',
+
+      // Nav bar
+      'nav_progress': 'التقدم',
+      'nav_profile': 'حسابي',
+
+      // Login
+      'login_title': 'اهلاً\nبعودتك',
+      'login_sub': 'القليل من العناية، كل يوم.',
+      'enter_email': 'أدخل بريدك الإلكتروني',
+      'enter_password': 'أدخل كلمة المرور',
+      'valid_email': 'أدخل بريدًا إلكترونيًا صحيحًا',
+      'password_required': 'أدخل كلمة المرور',
+      'or_continue': 'أو تابع باستخدام',
+      'continue_google': 'Google',
+      'private_tagline': 'خاص. شخصي. دائمًا لك.',
+      'create_an_account': 'إنشاء حساب',
+      'welcome_toast': 'أهلاً بك! ✅',
+      'welcome_back_toast': 'مرحبًا بعودتك! ✅',
+      'login_failed': 'فشل تسجيل الدخول',
+      'google_failed': 'فشل تسجيل الدخول عبر Google',
+      'google_token_failed': 'تعذّر الحصول على رمز Google',
+      'google_error': 'خطأ في تسجيل الدخول عبر Google',
+
+      // Register
+      'create_your_account': 'أنشاء حساب',
+      'start_routine_sub': 'رحلتك نحو بشرة صحية',
+      'full_name': 'الاسم الكامل',
+      'enter_name': 'أدخل اسمك',
+      'confirm_password': 'تأكيد كلمة المرور',
+      'confirm_password_hint': 'أكدي كلمة المرور',
+      'at_least_8': '8 أحرف على الأقل',
+      'passwords_dont_match': 'كلمتا المرور غير متطابقتين',
+      'agree_terms': 'إنشاء الحساب يعني الموافقة على ',
+      'terms_privacy': 'الشروط وسياسة الخصوصية',
+      'agree_required': 'من فضلك وافق على الشروط وسياسة الخصوصية',
+      'something_wrong': 'حدث خطأ ما',
+
+      // Product Details
+      'product_details': 'تفاصيل المنتج',
+      'key_ingredients': 'المكونات الرئيسية',
+      'view_all_ingredients': 'عرض كل المكونات >',
+      'buy_now': 'اشتري الآن',
+      'similar_products': 'منتجات مشابهة',
+      'add_to_favorites': 'أضف للمفضلة',
+      'remove_from_favorites': 'إزالة من المفضلة',
+      'back': 'رجوع',
+
+      // Forgot Password
+      'forgot_your_password': 'هل نسيت كلمة المرور؟',
+      'forgot_subtitle':
+          'لا تقلق. أدخل بريدك الإلكتروني وسنرسل لك\nرمزًا مكونًا من 6 أرقام لإعادة تعيينها.',
+      'email_hint_example': 'sarah@example.com',
+      'enter_email_required': 'من فضلك أدخل بريدك الإلكتروني',
+      'send_code': 'إرسال الرمز',
+      'back_to_login': 'العودة لتسجيل الدخول',
+      'data_safe': 'بياناتك آمنة معنا',
+      'failed_send_code': 'فشل إرسال الرمز',
+
+      // Verify Code
+      'check_your_email': 'تحقق من بريدك الالكتروني',
+      'we_sent_code_to': 'أرسلنا رمزًا مكونًا من 6 أرقام إلى\n',
+      'resend_code_in': 'إعادة الإرسال خلال ',
+      'resend_code': 'إعادة إرسال الرمز',
+      'sending': 'جارٍ الإرسال...',
+      'new_code_sent': 'تم إرسال رمز جديد! ✅',
+      'failed_to_resend': 'فشل إعادة الإرسال',
+      'code_expired': 'انتهت صلاحية الرمز. من فضلك اطلب رمزًا جديدًا.',
+      'account_created': 'تم إنشاء الحساب بنجاح! ✅',
+      'verification_failed': 'فشل التحقق',
+      'verify': 'تحقق',
+      'wrong_email': 'بريد خاطئ؟ ',
+      'change_it': 'تغيير البريد الالكتروني',
+
+      // Reset Password
+      'create_new_password': 'إنشاء كلمة مرور جديدة',
+      'reset_password_subtitle':
+          'يفضل ان تكون قوية ومختلفة عن\nكلمة المرور السابقة.',
+      'new_password': 'كلمة المرور الجديدة',
+      'please_enter_password': 'من فضلك أدخل كلمة المرور',
+      'use_at_least_8': 'استخدم 8 أحرف على الأقل',
+      'please_confirm_password': 'من فضلك أكد كلمة المرور',
+      'reset_password': 'إعادة تعيين كلمة المرور',
+      'password_reset_success': 'تم إعادة تعيين كلمة المرور بنجاح! ✅',
+      'failed_reset_password': 'فشل إعادة تعيين كلمة المرور',
+      'strength_weak': 'ضعيفة',
+      'strength_fair': 'مقبولة',
+      'strength_good': 'جيدة',
+      'strength_strong': 'قوية',
+
+      // Routine products
+      'price_fmt': '{n}جنيه',
+      'p_step_cleanse': 'الخطوة ٠١ · تنظيف',
+      'p_step_treat': 'الخطوة ٠٢ · علاج',
+      'p_step_moisturize': 'الخطوة ٠٣ · ترطيب',
+      'p_cleanser_name': 'منظف لطيف',
+      'p_cleanser_desc': 'يزيل الزيوت الزائدة والرؤوس السوداء',
+      'p_serum_name': 'سيروم العناية اليومية',
+      'p_serum_desc': 'يستهدف حب الشباب والبقع الداكنة',
+      'p_cream_name': 'كريم الترميم',
+      'p_cream_desc': 'ترطيب خالٍ من الزيوت للبشرة الدهنية',
+
+      'analyzing_title': 'تحليل بشرتك',
+      'an_step_done': 'تم تحديد نوع البشرة',
+      'an_step_blackheads': 'جارٍ كشف الرؤوس السوداء...',
+      'an_step_darkspots': 'فحص البقع الداكنة...',
+      'ai_progress': 'جارٍ التحليل بالذكاء الاصطناعي',
+      'photo_private': 'صورتك تبقى خاصة',
+    },
+  };
+
+  static String get(String key, String languageCode) {
+    return _localizedValues[languageCode]?[key] ??
+        _localizedValues['en']?[key] ??
+        key;
+  }
+
+  static const LocalizationsDelegate<AppStrings> delegate =
+      _AppStringsDelegate();
+}
+
+extension TranslateX on BuildContext {
+  String tr(String key) =>
+      AppStrings.get(key, watch<LocaleProvider>().languageCode);
+
+  String trRead(String key) =>
+      AppStrings.get(key, read<LocaleProvider>().languageCode);
+
+  /// بيحوّل الأرقام لعربي (٠١٢٣٤٥٦٧٨٩) لما اللغة عربي، وبيسيبها زي ما هي في الإنجليزي.
+  /// للاستخدام جوه build() بس (لأنه بيستخدم watch).
+  String digits(Object n) {
+    final s = '$n';
+    if (watch<LocaleProvider>().languageCode != 'ar') return s;
+    const arabic = '٠١٢٣٤٥٦٧٨٩';
+    return s.replaceAllMapped(RegExp(r'\d'), (m) => arabic[int.parse(m[0]!)]);
+  }
+}
+
+class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {
+  const _AppStringsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => ['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  Future<AppStrings> load(Locale locale) async => AppStrings._();
+
+  @override
+  bool shouldReload(_AppStringsDelegate old) => false;
+}

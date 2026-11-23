@@ -1,26 +1,33 @@
-venv/
-__pycache__/
-*.pyc
-.env
-upload_service/uploads/
-# Secrets
-.env
-
 # Python
-venv/
-.venv/
 __pycache__/
 *.pyc
 *.pyo
+venv/
+.venv/
 .pytest_cache/
 
-# Uploaded files
-upload_service/uploads/
+# Secrets
+.env
+
+# Uploads (صور المستخدمين)
+uploads/
+
+# Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+ios/Pods/
+android/.gradle/
+android/local.properties
+android/key.properties
 
 # IDE / OS
 .vscode/
 .idea/
+*.iml
 .DS_Store
 Thumbs.db
-Glow-Skin-/ 
-Glow-Skin-/
+*.log
