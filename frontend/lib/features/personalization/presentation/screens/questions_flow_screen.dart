@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:glow_skin/core/localization/app_strings.dart';
+import 'package:glow_skin/core/localization/locale_provider.dart';
 
 /// GlowySkin quick questions wizard (UI/UX only, no API calls).
 /// Usage:
@@ -28,49 +31,54 @@ class QuestionsAnswers {
 }
 
 class _Question {
-  final String title;
-  final String subtitle;
-  final List<String> options;
+  final String titleKey;
+  final String subtitleKey;
+  final List<String> optionKeys;
   final bool multi;
-  final int maxSelect; // only used when multi == true
-  final String? exclusive; // option that clears the others (e.g. "None")
+  final int maxSelect;
+  final String? exclusiveKey;
 
   const _Question({
-    required this.title,
-    required this.subtitle,
-    required this.options,
+    required this.titleKey,
+    required this.subtitleKey,
+    required this.optionKeys,
     this.multi = false,
     this.maxSelect = 99,
-    this.exclusive,
+    this.exclusiveKey,
   });
 }
 
 const _questions = [
   _Question(
-    title: 'How old are you?',
-    subtitle: 'Skin changes with age, so this helps us tune your analysis.',
-    options: ['18–24', '25–34', '35–44', '45+'],
+    titleKey: 'q_age_title',
+    subtitleKey: 'q_age_subtitle',
+    optionKeys: ['q_age_18_24', 'q_age_25_34', 'q_age_35_44', 'q_age_45_plus'],
   ),
   _Question(
-    title: 'What bothers your skin most?',
-    subtitle: 'Pick up to 3 and the AI will focus on them.',
-    options: [
-      'Acne',
-      'Wrinkles',
-      'Dark spots',
-      'Dryness',
-      'Oiliness',
-      'Sensitivity',
+    titleKey: 'q_concerns_title',
+    subtitleKey: 'q_concerns_subtitle',
+    optionKeys: [
+      'q_concern_acne',
+      'q_concern_wrinkles',
+      'q_concern_dark_spots',
+      'q_concern_dryness',
+      'q_concern_oiliness',
+      'q_concern_sensitivity',
     ],
     multi: true,
     maxSelect: 3,
   ),
   _Question(
-    title: 'Any ingredient allergies?',
-    subtitle: 'We will keep them out of your recommendations.',
-    options: ['Retinol', 'Fragrance', 'Salicylic Acid', 'None'],
+    titleKey: 'q_allergies_title',
+    subtitleKey: 'q_allergies_subtitle',
+    optionKeys: [
+      'q_allergy_retinol',
+      'q_allergy_fragrance',
+      'q_allergy_salicylic',
+      'q_allergy_none',
+    ],
     multi: true,
-    exclusive: 'None',
+    exclusiveKey: 'q_allergy_none',
   ),
 ];
 
@@ -106,25 +114,25 @@ class _QuestionsFlowScreenState extends State<QuestionsFlowScreen> {
     }
   }
 
-  void _toggle(int i, String option) {
+  void _toggle(int i, String optionKey) {
     final q = _questions[i];
     setState(() {
       if (!q.multi) {
-        _answers.age = option;
+        _answers.age = optionKey;
         return;
       }
       final set = i == 1 ? _answers.concerns : _answers.allergies;
-      if (set.contains(option)) {
-        set.remove(option);
+      if (set.contains(optionKey)) {
+        set.remove(optionKey);
       } else {
-        if (q.exclusive != null) {
-          if (option == q.exclusive) {
+        if (q.exclusiveKey != null) {
+          if (optionKey == q.exclusiveKey) {
             set.clear();
           } else {
-            set.remove(q.exclusive);
+            set.remove(q.exclusiveKey);
           }
         }
-        if (set.length < q.maxSelect) set.add(option);
+        if (set.length < q.maxSelect) set.add(optionKey);
       }
     });
   }
@@ -170,8 +178,7 @@ class _QuestionsFlowScreenState extends State<QuestionsFlowScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start, // 👈 ضيفي ده
-
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
                     padding: EdgeInsets.only(bottom: 20),
@@ -217,7 +224,7 @@ class _QuestionsFlowScreenState extends State<QuestionsFlowScreen> {
                     ),
                   ),
                   _PrimaryButton(
-                    label: _isLast ? 'Finish' : 'Next',
+                    label: _isLast ? 'q_finish' : 'q_next',
                     onPressed: _next,
                   ),
                   const SizedBox(height: 24),
@@ -294,7 +301,7 @@ class _TopBar extends StatelessWidget {
         children: [
           Semantics(
             button: true,
-            label: 'Back',
+            label: context.tr('q_back'),
             child: GestureDetector(
               onTap: onBack,
               child: Container(
@@ -316,7 +323,10 @@ class _TopBar extends StatelessWidget {
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
             child: Text(
-              'Step ${step + 1} of $total',
+              context
+                  .tr('q_step_of')
+                  .replaceAll('{current}', '${step + 1}')
+                  .replaceAll('{total}', '$total'),
               key: ValueKey(step),
               style: const TextStyle(
                 fontSize: 14,
@@ -332,9 +342,9 @@ class _TopBar extends StatelessWidget {
               minimumSize: const Size(44, 44),
               padding: const EdgeInsets.symmetric(horizontal: 4),
             ),
-            child: const Text(
-              'Skip',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            child: Text(
+              context.tr('skip'),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -386,7 +396,7 @@ class _ProgressBar extends StatelessWidget {
 class _QuestionPage extends StatelessWidget {
   final _Question question;
   final Set<String> selected;
-  final void Function(String option) onTap;
+  final void Function(String optionKey) onTap;
 
   const _QuestionPage({
     required this.question,
@@ -401,7 +411,7 @@ class _QuestionPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            question.title,
+            context.tr(question.titleKey),
             style: const TextStyle(
               fontSize: 30,
               height: 1.15,
@@ -411,7 +421,7 @@ class _QuestionPage extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            question.subtitle,
+            context.tr(question.subtitleKey),
             style: const TextStyle(fontSize: 15, height: 1.45, color: _C.muted),
           ),
           const SizedBox(height: 32),
@@ -419,9 +429,9 @@ class _QuestionPage extends StatelessWidget {
             spacing: 12,
             runSpacing: 12,
             children: [
-              for (final o in question.options)
+              for (final o in question.optionKeys)
                 _OptionChip(
-                  label: o,
+                  label: context.tr(o),
                   selected: selected.contains(o),
                   onTap: () => onTap(o),
                 ),
@@ -514,7 +524,7 @@ class _PrimaryButton extends StatelessWidget {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 200),
           child: Text(
-            label,
+            context.tr(label),
             key: ValueKey(label),
             style: const TextStyle(
               fontSize: 16,

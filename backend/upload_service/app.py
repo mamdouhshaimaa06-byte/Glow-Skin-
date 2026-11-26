@@ -16,11 +16,14 @@ from flask_sqlalchemy import SQLAlchemy
 from PIL import Image
 
 try:
-    from upload_service.quality import check_image_quality  # when run with gunicorn / as a package
-    from upload_service.ai_model.inference import predict_skin_type
+    from upload_service.quality import check_image_quality
+    from upload_service.ai_model.inference import (
+        predict_skin_type,
+        predict_skin_concerns,
+    )
 except ImportError:
-    from quality import check_image_quality  # when run as: python upload_service/app.py
-    from ai_model.inference import predict_skin_type
+    from quality import check_image_quality
+    from ai_model.inference import predict_skin_type, predict_skin_concerns
 
 load_dotenv()
 
@@ -183,7 +186,7 @@ def get_photo(photo_id):
 def analyze():
     total_start = time.time()
     print("⏱️ [BACKEND] ========== ANALYZE START ==========")
-    
+
     user_id = current_user_id()
     if user_id is None:
         return error("Not authenticated", 401)
@@ -211,14 +214,25 @@ def analyze():
     file.save(path)
     print(f"⏱️ [BACKEND] Save image: {(time.time() - save_start) * 1000:.0f}ms")
 
+    # ============ الموديل القديم (skin type) ============
     try:
         ai_start = time.time()
         prediction = predict_skin_type(path)
-        print(f"⏱️ [BACKEND] AI prediction: {(time.time() - ai_start) * 1000:.0f}ms")
+        print(f"⏱️ [BACKEND] Skin type prediction: {(time.time() - ai_start) * 1000:.0f}ms")
     except Exception as exc:
-        print(f"Skin analysis failed: {exc}")
+        print(f"Skin type analysis failed: {exc}")
         os.remove(path)
         return error("Skin analysis failed, please try again", 502)
+
+    # ============ الموديل الجديد (skin concerns) ============
+    concerns_result = {"concerns": []}
+    try:
+        concerns_start = time.time()
+        concerns_result = predict_skin_concerns(path)
+        print(f"⏱️ [BACKEND] Skin concerns prediction: {(time.time() - concerns_start) * 1000:.0f}ms")
+    except Exception as exc:
+        print(f"⚠️ Skin concerns failed (non-fatal): {exc}")
+        # مش بنفشل الطلب كله — بنرجع concerns فاضية
 
     db_start = time.time()
     photo = Photo(
@@ -239,10 +253,5 @@ def analyze():
         "photo_id": photo.id,
         "skin_type": prediction["skin_type"],
         "confidence": prediction["confidence"],
+        "concerns": concerns_result.get("concerns", []),
     }), 201
-
-with app.app_context():
-    db.create_all()  # DEV: creates the table if missing
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002)
