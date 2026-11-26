@@ -28,6 +28,7 @@ class Product(db.Model):
     skin_types = db.Column(ARRAY(db.Text), nullable=False, default=list)
     concerns = db.Column(ARRAY(db.Text), nullable=False, default=list)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    use_time = db.Column(db.Text, nullable=False, default="both")  # morning / evening / both
 
     def to_dict(self):
         return {
@@ -41,6 +42,7 @@ class Product(db.Model):
             "imageUrl": self.image_url,
             "category": self.category,
             "step": self.step,
+            "useTime": self.use_time,
             "skinTypes": self.skin_types or [],
             "concerns": self.concerns or [],
         }
