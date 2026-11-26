@@ -5,8 +5,8 @@ import 'dart:io';
 
 class ApiService {
   // ============ BASE URLs ============
-  static const String authBaseUrl = 'http://192.168.1.7:5001';
-  static const String uploadBaseUrl = 'http://192.168.1.7:5002';
+  static const String authBaseUrl = 'http://192.168.1.12:5001';
+  static const String uploadBaseUrl = 'http://192.168.1.12:5002';
 
   // ============ REGISTER ============
   static Future<Map<String, dynamic>> register({
@@ -103,6 +103,36 @@ class ApiService {
         }
         return {'success': false, 'error': data['detail'] ?? 'Unknown error'};
       }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ GOOGLE LOGIN / REGISTER ============
+  static Future<Map<String, dynamic>> googleLogin(String idToken) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$authBaseUrl/auth/google'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'id_token': idToken}),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('access_token', data['access_token']);
+        await _saveUserData();
+        return {
+          'success': true,
+          'data': data,
+          'is_new_user': data['is_new_user'] == true,
+        };
+      }
+      return {
+        'success': false,
+        'error': data['detail'] ?? 'Google sign-in failed',
+      };
     } catch (e) {
       return {'success': false, 'error': 'Connection failed: $e'};
     }

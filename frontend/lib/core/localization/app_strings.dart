@@ -251,6 +251,36 @@ class AppStrings {
 
       'analysis_failed': 'Analysis failed. Please try again.',
       'unknown_skin': 'Unknown',
+
+      // Questions Flow
+      'q_age_title': 'How old are you?',
+      'q_age_subtitle':
+          'Skin changes with age, so this helps us tune your analysis.',
+      'q_age_18_24': '18–24',
+      'q_age_25_34': '25–34',
+      'q_age_35_44': '35–44',
+      'q_age_45_plus': '45+',
+
+      'q_concerns_title': 'What bothers your skin most?',
+      'q_concerns_subtitle': 'Pick up to 3 and the AI will focus on them.',
+      'q_concern_acne': 'Acne',
+      'q_concern_wrinkles': 'Wrinkles',
+      'q_concern_dark_spots': 'Dark spots',
+      'q_concern_dryness': 'Dryness',
+      'q_concern_oiliness': 'Oiliness',
+      'q_concern_sensitivity': 'Sensitivity',
+
+      'q_allergies_title': 'Any ingredient allergies?',
+      'q_allergies_subtitle': 'We will keep them out of your recommendations.',
+      'q_allergy_retinol': 'Retinol',
+      'q_allergy_fragrance': 'Fragrance',
+      'q_allergy_salicylic': 'Salicylic Acid',
+      'q_allergy_none': 'None',
+
+      'q_step_of': 'Step {current} of {total}',
+      'q_next': 'Next',
+      'q_finish': 'Finish',
+      'q_back': 'Back',
     },
 
     'ar': {
@@ -510,6 +540,36 @@ class AppStrings {
       'an_step_darkspots': 'فحص البقع الداكنة...',
       'ai_progress': 'جارٍ التحليل بالذكاء الاصطناعي',
       'photo_private': 'صورتك تبقى خاصة',
+
+      // Questions Flow
+      'q_age_title': 'عندك كام سنة؟',
+      'q_age_subtitle':
+          'البشرة بتتغير مع العمر، فده هيساعدنا نظبط التحليل بتاعك.',
+      'q_age_18_24': '١٨–٢٤',
+      'q_age_25_34': '٢٥–٣٤',
+      'q_age_35_44': '٣٥–٤٤',
+      'q_age_45_plus': '٤٥+',
+
+      'q_concerns_title': 'إيه أكتر حاجة مضايقاكي في بشرتك؟',
+      'q_concerns_subtitle': 'اختاري لحد ٣ حاجات والـ AI هيركز عليهم.',
+      'q_concern_acne': 'حب الشباب',
+      'q_concern_wrinkles': 'التجاعيد',
+      'q_concern_dark_spots': 'البقع الداكنة',
+      'q_concern_dryness': 'الجفاف',
+      'q_concern_oiliness': 'الدهنية',
+      'q_concern_sensitivity': 'الحساسية',
+
+      'q_allergies_title': 'عندك حساسية من أي مكون؟',
+      'q_allergies_subtitle': 'هنبعدهم عن التوصيات بتاعتك.',
+      'q_allergy_retinol': 'ريتينول',
+      'q_allergy_fragrance': 'عطور',
+      'q_allergy_salicylic': 'حمض الساليسيليك',
+      'q_allergy_none': 'مفيش',
+
+      'q_step_of': 'الخطوة {current} من {total}',
+      'q_next': 'التالي',
+      'q_finish': 'إنهاء',
+      'q_back': 'رجوع',
     },
   };
 

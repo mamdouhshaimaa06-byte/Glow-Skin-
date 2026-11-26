@@ -10,6 +10,7 @@ import 'package:glow_skin/core/services/api_service.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/localization/locale_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:glow_skin/core/services/google_auth_service.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -80,6 +81,23 @@ class _RegisterPageState extends State<RegisterPage> {
         SnackBar(
           content: Text(result['error'] ?? _t('something_wrong')),
           backgroundColor: AppColors.error, // 👈 من AppColors
+        ),
+      );
+    }
+  }
+
+  Future<void> _googleAuth() async {
+    final result = await GoogleAuthService.signIn(context);
+    if (!mounted || result['cancelled'] == true) return;
+
+    if (result['success'] == true) {
+      final isNew = result['is_new_user'] == true;
+      Navigator.pushReplacementNamed(context, isNew ? '/questions' : '/home');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['error'] ?? 'Google sign-in failed'),
+          backgroundColor: AppColors.error,
         ),
       );
     }
@@ -297,7 +315,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             _SocialButton(
                               label: context.tr('continue_google'),
                               leading: const GoogleLogo(size: 20),
-                              onTap: () {},
+                              onTap: _googleAuth,
                             ),
 
                             const Spacer(),

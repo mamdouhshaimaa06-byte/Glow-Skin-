@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glow_skin/core/services/google_auth_service.dart';
 import 'package:glow_skin/core/widgets/gradient_button.dart';
 import 'package:glow_skin/features/auth/presentation/screens/verify_code_page.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,6 @@ import 'package:glow_skin/features/auth/presentation/screens/forget_page.dart';
 import 'package:glow_skin/features/auth/presentation/widgets/auth_text_field.dart';
 import 'package:glow_skin/features/auth/presentation/widgets/google_logo.dart';
 import 'package:glow_skin/core/services/api_service.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 
 class LoginPage extends StatefulWidget {
@@ -24,10 +24,6 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    serverClientId:
-        '387604768049-1liplfcmpkt5gqip36f7lkppofjc2h2a.apps.googleusercontent.com',
-  );
 
   @override
   void dispose() {
@@ -86,6 +82,23 @@ class _LoginPageState extends State<LoginPage> {
           );
         }
       }
+    }
+  }
+
+  Future<void> _googleAuth() async {
+    final result = await GoogleAuthService.signIn(context);
+    if (!mounted || result['cancelled'] == true) return;
+
+    if (result['success'] == true) {
+      final isNew = result['is_new_user'] == true;
+      Navigator.pushReplacementNamed(context, isNew ? '/questions' : '/home');
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['error'] ?? 'Google sign-in failed'),
+          backgroundColor: AppColors.error,
+        ),
+      );
     }
   }
   // ───────────── END LOGIC ─────────────
@@ -222,7 +235,7 @@ class _LoginPageState extends State<LoginPage> {
                             _SocialButton(
                               label: context.tr('continue_google'),
                               leading: const GoogleLogo(size: 20),
-                              onTap: () {},
+                              onTap: _googleAuth,
                             ),
 
                             const Spacer(),
