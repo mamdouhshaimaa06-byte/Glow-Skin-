@@ -1,4 +1,4 @@
-"""GlowSkin - Auth service (register / login / me + email verification + password reset).
+"""GlowSkin - Auth service (register / login / me + email verification + password reset + Google sign-in).
 Runs on port 5001."""
 
 import os
@@ -12,6 +12,8 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
+from google.oauth2 import id_token as google_id_token
+from google.auth.transport import requests as google_requests
 
 load_dotenv()
 
@@ -23,6 +25,7 @@ except ImportError:
 DATABASE_URL = os.environ["DATABASE_URL"]
 SECRET_KEY = os.environ["SECRET_KEY"]
 TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")  # Web client ID (used to verify Google ID tokens)
 
 # OTP settings
 OTP_TTL_MIN = 10            # code valid for 10 minutes
@@ -52,7 +55,8 @@ class User(db.Model):
     email = db.Column(
         db.String(255), unique=True, nullable=False, index=True
     )
-    password_hash = db.Column(db.String(255), nullable=False)
+    # NULL for accounts created through Google sign-in (they have no password)
+    password_hash = db.Column(db.String(255), nullable=True)
     birthdate = db.Column(db.Date, nullable=True)
     gender = db.Column(db.String(20), nullable=True)
 
@@ -372,10 +376,14 @@ def login():
 
     user = User.query.filter_by(email=email).first()
 
-    if user is None or not bcrypt.checkpw(
-        password.encode(),
-        user.password_hash.encode()
-    ):
+    if user is None:
+        return error("Email or password is incorrect", 401)
+
+    if user.password_hash is None:
+        # account was created with Google sign-in, it has no password
+        return error("This account uses Google sign-in", 401)
+
+    if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
         return error("Email or password is incorrect", 401)
 
     if not user.email_verified:
@@ -384,6 +392,66 @@ def login():
     return jsonify({
         "access_token": make_token(user.id),
         "token_type": "bearer"
+    })
+
+
+@app.post("/auth/google")
+def google_login():
+    """Login OR auto-register with a Google ID token.
+
+    Request:  {"id_token": "..."}
+    Response: {"access_token": "...", "token_type": "bearer", "is_new_user": true|false}
+    """
+    data = request.get_json(silent=True) or {}
+    token = data.get("id_token")
+
+    if not token:
+        return error("id_token is required", 400)
+    if not GOOGLE_CLIENT_ID:
+        return error("Google sign-in is not configured", 500)
+
+    # 1) verify the token really comes from Google, and was issued for OUR app
+    try:
+        info = google_id_token.verify_oauth2_token(
+            token,
+            google_requests.Request(),
+            GOOGLE_CLIENT_ID,
+            clock_skew_in_seconds=10,
+        )
+    except ValueError:
+        return error("Invalid Google token", 401)
+
+    email = (info.get("email") or "").strip().lower()
+    if not email or not info.get("email_verified"):
+        return error("Google email is not verified", 401)
+
+    # 2) login or auto-register
+    user = User.query.filter_by(email=email).first()
+    is_new_user = False
+
+    if user is None:
+        name = (info.get("name") or email.split("@")[0])[:100]
+        user = User(
+            name=name,
+            email=email,
+            password_hash=None,
+            email_verified=True,
+        )
+        db.session.add(user)
+        db.session.commit()
+        is_new_user = True
+    elif not user.email_verified:
+        # Google proved the email belongs to this person. Drop any password that
+        # was set before verification so the first (unverified) registrant
+        # cannot keep logging in.
+        user.email_verified = True
+        user.password_hash = None
+        db.session.commit()
+
+    return jsonify({
+        "access_token": make_token(user.id),
+        "token_type": "bearer",
+        "is_new_user": is_new_user,
     })
 
 
