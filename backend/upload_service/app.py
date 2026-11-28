@@ -6,7 +6,7 @@ It also does not touch the auth service's tables (photos.user_id is just a numbe
 import os
 import uuid
 from datetime import datetime, timezone
-import time  # 👈 ضيفي السطر ده
+import time
 
 import jwt
 from dotenv import load_dotenv
@@ -16,12 +16,16 @@ from flask_sqlalchemy import SQLAlchemy
 from PIL import Image
 
 try:
+    from upload_service.analyses import init_analyses
+    from upload_service.scoring import compute_skin_score, to_jsonable
     from upload_service.quality import check_image_quality
     from upload_service.ai_model.inference import (
         predict_skin_type,
         predict_skin_concerns,
     )
 except ImportError:
+    from analyses import init_analyses
+    from scoring import compute_skin_score, to_jsonable
     from quality import check_image_quality
     from ai_model.inference import predict_skin_type, predict_skin_concerns
 
@@ -78,6 +82,10 @@ def current_user_id():
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
+
+
+# analyses history + skin score progress (GET /analyses, /analyses/<id>, /analyses/progress)
+Analysis = init_analyses(app, db, current_user_id, error)
 
 
 @app.errorhandler(413)
@@ -182,6 +190,8 @@ def get_photo(photo_id):
     if photo is None or photo.user_id != user_id:
         return error("Photo not found", 404)
     return send_from_directory(UPLOAD_DIR, photo.filename, mimetype=photo.content_type)
+
+
 @app.post("/upload/analyze")
 def analyze():
     total_start = time.time()
@@ -246,6 +256,19 @@ def analyze():
     db.session.commit()
     print(f"⏱️ [BACKEND] DB save: {(time.time() - db_start) * 1000:.0f}ms")
 
+    # ============ تسجيل التحليل (للتاريخ والرسم البياني) ============
+    raw_concerns = to_jsonable(concerns_result.get("concerns", []))
+    analysis = Analysis(
+        user_id=user_id,
+        photo_id=photo.id,
+        skin_type=prediction["skin_type"],
+        confidence=float(prediction["confidence"]) if prediction.get("confidence") is not None else None,
+        concerns=raw_concerns,
+        skin_score=compute_skin_score(raw_concerns),
+    )
+    db.session.add(analysis)
+    db.session.commit()
+
     print(f"⏱️ [BACKEND] TOTAL: {(time.time() - total_start) * 1000:.0f}ms")
     print("⏱️ [BACKEND] ========== ANALYZE END ==========")
 
@@ -254,4 +277,8 @@ def analyze():
         "skin_type": prediction["skin_type"],
         "confidence": prediction["confidence"],
         "concerns": concerns_result.get("concerns", []),
+        "analysis_id": analysis.id,
+        "skin_score": analysis.skin_score,
     }), 201
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5002, debug=False)
