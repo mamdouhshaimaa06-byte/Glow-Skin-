@@ -6,6 +6,7 @@ import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/services/api_service.dart';
 import 'package:glow_skin/core/widgets/app_background.dart'; // 👈
 import 'package:glow_skin/core/widgets/app_logo.dart';
+import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
 import 'package:glow_skin/features/scan/presentation/screens/results_page.dart';
 
 class AnalyzingPage extends StatefulWidget {
@@ -43,6 +44,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
   }
 
   void _startAnalysis() async {
+    // أنيميشن التحميل (نفسه)
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (_progress < 1.0) {
         setState(() {
@@ -60,40 +62,28 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
       }
     });
 
-    final result = await ApiService.analyzeSkin(widget.image);
+    // 👇 بدل استدعاء الباك، بنستنى 3 ثواني
+    await Future.delayed(const Duration(seconds: 3));
 
-    if (!mounted || _cancelled) return; // 👈 ضيفي _cancelled
+    if (!mounted || _cancelled) return;
     _timer?.cancel();
 
-    if (result['success']) {
-      final data = result['data'];
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ResultsPage(
-            image: widget.image,
-            skinType: data['skin_type'] ?? 'Unknown',
-            score: (data['confidence'] ?? 0).toInt(),
-            concerns: [],
-          ),
+    // 🎭 بيانات وهمية
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResultsPage(
+          image: widget.image,
+          skinType: 'oily',
+          score: 85,
+          concerns: [
+            SkinConcern('Acne', 87),
+            SkinConcern('Blackheads', 74),
+            SkinConcern('Dark Spots', 81),
+          ],
         ),
-      );
-    } else {
-      if (!mounted || _cancelled) return; // 👈 ضيفي _cancelled
-
-      final code = result['code'];
-      if (code != null) {
-        _showQualityErrorDialog(code);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['error'] ?? context.trRead('analysis_failed')),
-            backgroundColor: AppColors.error,
-          ),
-        );
-        Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
-      }
-    }
+      ),
+    );
   }
 
   void _cancel() {

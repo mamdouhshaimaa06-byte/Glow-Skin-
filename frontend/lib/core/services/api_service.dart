@@ -5,9 +5,8 @@ import 'dart:io';
 
 class ApiService {
   // ============ BASE URLs ============
-  static const String authBaseUrl = 'http://192.168.1.12:5001';
-  static const String uploadBaseUrl = 'http://192.168.1.12:5002';
-
+  static const String authBaseUrl = 'http://192.168.1.4:5001';
+  static const String uploadBaseUrl = 'http://192.168.1.4:5002';
   // ============ REGISTER ============
   static Future<Map<String, dynamic>> register({
     required String username,

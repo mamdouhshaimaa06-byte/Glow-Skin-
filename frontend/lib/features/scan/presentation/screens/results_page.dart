@@ -5,6 +5,7 @@ import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
 import 'package:glow_skin/core/widgets/gradient_button.dart'; // 👈 ضفنا الزرار الموحد
+import 'package:glow_skin/features/personalization/presentation/screens/questions_flow_screen.dart';
 import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
 import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
 import 'package:glow_skin/features/scan/presentation/widgets/concerns_card.dart';
@@ -65,7 +66,7 @@ class ResultsPage extends StatelessWidget {
                 const SizedBox(height: 20),
                 _SkinType(skinType: skinType),
                 const SizedBox(height: 22),
-                const ConcernsCard(),
+                ConcernsCard(concerns: concerns), // 👈 بنبعت الـ concerns
                 const SizedBox(height: 24),
 
                 // 👇 استخدمنا الزرار الموحد من الـ Core
@@ -75,7 +76,28 @@ class ResultsPage extends StatelessWidget {
                       onViewRoutine ??
                       () => Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const RoutinePage()),
+                        MaterialPageRoute(
+                          builder: (_) => QuestionsFlowScreen(
+                            onFinish: (answers) {
+                              // 👈 بعد ما يخلص الأسئلة، يروح للروتين
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RoutinePage(),
+                                ),
+                              );
+                            },
+                            onSkip: () {
+                              // 👈 لو ساب الأسئلة، يروح للروتين برضه
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RoutinePage(),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       ),
                 ),
 
