@@ -4,13 +4,10 @@ import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/localization/locale_provider.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
-import 'package:glow_skin/core/widgets/gradient_button.dart'; // 👈 ضفنا الزرار الموحد
+import 'package:glow_skin/core/widgets/gradient_button.dart';
 import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
 import 'package:glow_skin/features/routine/presentation/screens/product_details_page.dart';
 import 'package:provider/provider.dart';
-import '../../data/datasources/routine_local_datasource.dart';
-import '../../data/repositories/routine_repository_impl.dart';
-import '../../domain/usecases/get_routine_steps.dart';
 import '../controllers/routine_controller.dart';
 import '../widgets/routine_step_card.dart';
 
@@ -20,11 +17,7 @@ class RoutinePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => RoutineController(
-        getRoutineSteps: GetRoutineSteps(
-          RoutineRepositoryImpl(RoutineLocalDataSource()),
-        ),
-      ),
+      create: (_) => RoutineController(),
       child: const _RoutineView(),
     );
   }
@@ -69,7 +62,7 @@ class _RoutineViewState extends State<_RoutineView> {
                 ),
                 const SizedBox(height: 16),
 
-                _buildSegmentToggle(),
+                _buildSegmentToggle(controller),
                 const SizedBox(height: 18),
 
                 Row(
@@ -106,14 +99,11 @@ class _RoutineViewState extends State<_RoutineView> {
                       step: step,
                       onToggle: () => controller.toggleStep(i),
                       onViewProduct: () {
-                        final product = RoutineLocalDataSource().getProduct(
-                          step.productType,
-                        );
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) =>
-                                ProductDetailsPage(product: product),
+                                ProductDetailsPage(product: step.product),
                           ),
                         );
                       },
@@ -122,7 +112,6 @@ class _RoutineViewState extends State<_RoutineView> {
 
                 const SizedBox(height: 32),
 
-                // 👇 استخدمنا الزرار الموحد من الـ Core
                 GradientButton(
                   label: context.tr('save_my_routine_btn'),
                   onPressed: () async {
@@ -167,7 +156,7 @@ class _RoutineViewState extends State<_RoutineView> {
     );
   }
 
-  Widget _buildSegmentToggle() {
+  Widget _buildSegmentToggle(RoutineController controller) {
     return Container(
       height: 46,
       clipBehavior: Clip.antiAlias,
@@ -178,19 +167,37 @@ class _RoutineViewState extends State<_RoutineView> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildTab(context.tr('morning'), Icons.wb_sunny_outlined, 0),
-          _buildTab(context.tr('evening'), Icons.nightlight_round, 1),
+          _buildTab(
+            context.tr('morning'),
+            Icons.wb_sunny_outlined,
+            0,
+            controller,
+          ),
+          _buildTab(
+            context.tr('evening'),
+            Icons.nightlight_round,
+            1,
+            controller,
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildTab(String label, IconData icon, int index) {
+  Widget _buildTab(
+    String label,
+    IconData icon,
+    int index,
+    RoutineController controller,
+  ) {
     final isSelected = _selectedTab == index;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _selectedTab = index),
+        onTap: () {
+          setState(() => _selectedTab = index);
+          controller.changePeriod(index == 0 ? 'morning' : 'evening');
+        },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           alignment: Alignment.center,

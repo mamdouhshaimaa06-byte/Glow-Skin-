@@ -44,7 +44,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
   }
 
   void _startAnalysis() async {
-    // أنيميشن التحميل (نفسه)
+    // أنيميشن التحميل
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (_progress < 1.0) {
         setState(() {
@@ -62,13 +62,47 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
       }
     });
 
-    // 👇 بدل استدعاء الباك، بنستنى 3 ثواني
-    await Future.delayed(const Duration(seconds: 3));
+    print('🔍 [Analyze] ========== START ==========');
+    print('🔍 [Analyze] Starting quality check...');
 
-    if (!mounted || _cancelled) return;
+    // 1. Quality Check (من الباك)
+    final qualityResult = await ApiService.checkQuality(widget.image);
+
+    print('🔍 [Analyze] Quality result: $qualityResult');
+    print('🔍 [Analyze] mounted: $mounted, cancelled: $_cancelled');
+
+    if (!mounted || _cancelled) {
+      print('🔍 [Analyze] RETURNING (mounted or cancelled)');
+      return;
+    }
     _timer?.cancel();
 
-    // 🎭 بيانات وهمية
+    // 👇 2. تحققي من success و data.ok (الاتنين)
+    if (!qualityResult['success'] ||
+        qualityResult['data'] == null ||
+        qualityResult['data']['ok'] != true) {
+      final code = qualityResult['data']?['code'] ?? 'unknown';
+      print('🔍 [Analyze] Quality failed: $code');
+      _showQualityErrorDialog(code);
+      return;
+    }
+
+    print('🔍 [Analyze] Quality OK, waiting 800ms...');
+
+    // 3. لو نجح، كملي بالبيانات الوهمية
+    await Future.delayed(const Duration(milliseconds: 800));
+
+    print(
+      '🔍 [Analyze] After delay, mounted: $mounted, cancelled: $_cancelled',
+    );
+
+    if (!mounted || _cancelled) {
+      print('🔍 [Analyze] RETURNING after delay');
+      return;
+    }
+
+    print('🔍 [Analyze] Navigating to ResultsPage...');
+
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -84,6 +118,8 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
         ),
       ),
     );
+
+    print('🔍 [Analyze] ========== END ==========');
   }
 
   void _cancel() {

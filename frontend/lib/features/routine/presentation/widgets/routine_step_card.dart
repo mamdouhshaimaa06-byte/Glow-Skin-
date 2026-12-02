@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
-import 'package:glow_skin/features/onboarding/presentation/widgets/cleanser_bottle.dart';
-import 'package:glow_skin/features/onboarding/presentation/widgets/cream_jar.dart';
-import 'package:glow_skin/features/onboarding/presentation/widgets/serum_bottle.dart';
 import '../../domain/entities/routine_step.dart';
 import 'product_l10n.dart';
 
@@ -19,29 +16,16 @@ class RoutineStepCard extends StatelessWidget {
     required this.onViewProduct,
   });
 
-  Widget _productWidget(String productType) {
-    switch (productType) {
-      case 'cleanser':
-        return const SizedBox(width: 80, height: 150, child: CleanserBottle());
-      case 'serum':
-        return const SizedBox(width: 100, height: 200, child: SerumBottle());
-      case 'cream':
-        return const SizedBox(width: 90, height: 80, child: CreamJar());
-      default:
-        return const SizedBox(width: 100, height: 210, child: CleanserBottle());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final type = step.productType;
+    final product = step.product;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface, // 👈
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
@@ -54,6 +38,7 @@ class RoutineStepCard extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // 👇 الصورة
           Container(
             width: 64,
             height: 64,
@@ -62,7 +47,9 @@ class RoutineStepCard extends StatelessWidget {
               color: AppColors.bgPurpleSoft.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: FittedBox(fit: BoxFit.contain, child: _productWidget(type)),
+            child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                ? Image.asset(product.imageUrl!, fit: BoxFit.contain)
+                : const Icon(Icons.image, color: AppColors.brandPurple),
           ),
           const SizedBox(width: 12),
 
@@ -71,7 +58,7 @@ class RoutineStepCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.pStepLabel(type, step.stepLabel),
+                  step.stepLabel,
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
@@ -81,7 +68,7 @@ class RoutineStepCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.pName(type, step.title),
+                  context.pProductName(product),
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -90,7 +77,9 @@ class RoutineStepCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  context.pDesc(type, step.description),
+                  context.pProductDesc(product),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
@@ -101,7 +90,7 @@ class RoutineStepCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      context.pPrice(step.price),
+                      context.pPrice(product.price),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -148,17 +137,13 @@ class RoutineStepCard extends StatelessWidget {
               margin: const EdgeInsetsDirectional.only(start: 6),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: step.isCompleted
+                color: step.completed
                     ? AppColors.brandPurple
                     : Colors.transparent,
                 border: Border.all(color: AppColors.mutedLilac, width: 1.6),
               ),
-              child: step.isCompleted
-                  ? const Icon(
-                      Icons.check,
-                      size: 14,
-                      color: AppColors.surface,
-                    ) // 👈
+              child: step.completed
+                  ? const Icon(Icons.check, size: 14, color: AppColors.surface)
                   : null,
             ),
           ),
