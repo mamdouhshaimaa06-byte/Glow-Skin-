@@ -5,8 +5,10 @@ import 'dart:io';
 
 class ApiService {
   // ============ BASE URLs ============
-  static const String authBaseUrl = 'http://192.168.1.4:5001';
-  static const String uploadBaseUrl = 'http://192.168.1.4:5002';
+  static const String authBaseUrl = 'http://192.168.137.1:5001';
+  static const String uploadBaseUrl = 'http://192.168.137.1:5002';
+  static const String routineBaseUrl = 'http://192.168.137.1:5004';
+  static const String productBaseUrl = 'http://192.168.137.1:5003';
   // ============ REGISTER ============
   static Future<Map<String, dynamic>> register({
     required String username,
@@ -383,6 +385,283 @@ class ApiService {
       }
     } catch (_) {
       // تجاهل الخطأ — البيانات هتتجاب من getProfile لاحقاً
+    }
+  }
+
+  // ============ QUESTIONS SEEN ============
+  static Future<void> setQuestionsSeen() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('has_seen_questions', true);
+  }
+
+  static Future<bool> hasSeenQuestions() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('has_seen_questions') ?? false;
+  }
+
+  // ============ GENERATE ROUTINE ============
+  static Future<Map<String, dynamic>> generateRoutine({
+    required String skinType,
+    required List<String> concerns,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      final response = await http.post(
+        Uri.parse('$routineBaseUrl/routines/generate'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({
+          'skinType': skinType, // 'oily', 'dry', 'combination', 'normal'
+          'concerns': concerns, // ['acne', 'blackheads', 'dark_spots', ...]
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to generate routine',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ CHECK QUALITY ============
+  static Future<Map<String, dynamic>> checkQuality(File image) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      var request = http.MultipartRequest(
+        'POST',
+        Uri.parse('$uploadBaseUrl/upload/check'),
+      );
+
+      request.headers['Authorization'] = 'Bearer $token';
+      request.files.add(await http.MultipartFile.fromPath('file', image.path));
+
+      var streamedResponse = await request.send();
+      var response = await http.Response.fromStream(streamedResponse);
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else if (response.statusCode == 422) {
+        return {
+          'success': false,
+          'error': data['detail'] ?? 'Quality check failed',
+          'code': data['code'],
+        };
+      } else {
+        return {
+          'success': false,
+          'error': data['detail'] ?? 'Quality check failed',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ GET ROUTINE ============
+  static Future<Map<String, dynamic>> getRoutine({
+    String period = 'morning',
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      final response = await http.get(
+        Uri.parse('$routineBaseUrl/routines/me?period=$period'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      // 👇 ضيفي السطر ده
+      print('🔍 [getRoutine] Status: ${response.statusCode}');
+      print('🔍 [getRoutine] Response: $data');
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to get routine',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ COMPLETE STEP ============
+  static Future<Map<String, dynamic>> completeStep(
+    int stepId, {
+    bool completed = true,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      final response = await http.patch(
+        Uri.parse('$routineBaseUrl/routines/steps/$stepId/complete'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode({'completed': completed}),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to complete step',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ SAVE ROUTINE ============
+  static Future<Map<String, dynamic>> saveRoutine() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      final response = await http.post(
+        Uri.parse('$routineBaseUrl/routines/save'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to save routine',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getProducts({
+    String? skinType,
+    List<int>? ids,
+  }) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      String query = '';
+      if (ids != null && ids.isNotEmpty) {
+        query = '?ids=${ids.join(',')}';
+      } else if (skinType != null) {
+        query = '?skinType=$skinType';
+      }
+
+      final response = await http.get(
+        Uri.parse('$productBaseUrl/products$query'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to get products',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
+    }
+  }
+
+  // ============ GET PRODUCT DETAILS ============
+  static Future<Map<String, dynamic>> getProductDetails(int id) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('access_token');
+
+      if (token == null) {
+        return {'success': false, 'error': 'No token. Please login.'};
+      }
+
+      final response = await http.get(
+        Uri.parse('$productBaseUrl/products/$id'),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {'success': true, 'data': data};
+      } else {
+        return {
+          'success': false,
+          'error': data['error'] ?? 'Failed to get product details',
+        };
+      }
+    } catch (e) {
+      return {'success': false, 'error': 'Connection failed: $e'};
     }
   }
 }

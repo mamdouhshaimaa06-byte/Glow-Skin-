@@ -16,7 +16,6 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/localization/locale_provider.dart';
 import 'features/auth/presentation/screens/privacy_policy_page.dart';
-import 'features/personalization/presentation/screens/questions_flow_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,16 +79,6 @@ class GlowSkinApp extends StatelessWidget {
             '/profile': (context) => const ProfilePage(),
             '/forgot-password': (context) => const ForgotPasswordPage(),
             '/privacy-policy': (context) => const PrivacyPolicyPage(),
-            '/questions': (context) => QuestionsFlowScreen(
-              onFinish: (answers) {
-                // 👇 بنروح للـ Home على طول (من غير ما نبعت للباك إند)
-                Navigator.pushReplacementNamed(context, '/home');
-              },
-              onSkip: () {
-                // 👇 لو داس Skip، بنروح للـ Home برضه
-                Navigator.pushReplacementNamed(context, '/home');
-              },
-            ),
           },
         );
       },

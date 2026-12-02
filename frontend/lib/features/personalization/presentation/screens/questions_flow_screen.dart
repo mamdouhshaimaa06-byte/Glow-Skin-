@@ -11,12 +11,17 @@ import '../widgets/steps/summary_step.dart';
 
 /// الأربع خطوات: الهدف ← الحساسية ← المنتجات الحالية ← الملخص.
 class QuestionsFlowScreen extends StatefulWidget {
-  const QuestionsFlowScreen({super.key, this.onFinish, this.onSkip});
+  const QuestionsFlowScreen({
+    super.key,
+    required this.skinType,
+    required this.concerns,
+    this.onFinish,
+    this.onSkip,
+  });
 
-  /// بيتنادى لما المستخدمة تدوس "تجهيز الروتين".
+  final String skinType;
+  final List<String> concerns;
   final ValueChanged<QuestionnaireAnswers>? onFinish;
-
-  /// لو اتبعت، بيظهر زرار "تخطي" في خطوات الأسئلة.
   final VoidCallback? onSkip;
 
   @override

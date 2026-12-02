@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
+import 'package:glow_skin/core/services/api_service.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
 import 'package:glow_skin/core/widgets/gradient_button.dart'; // 👈 ضفنا الزرار الموحد
@@ -74,31 +75,77 @@ class ResultsPage extends StatelessWidget {
                   label: context.tr('view_routine'),
                   onPressed:
                       onViewRoutine ??
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => QuestionsFlowScreen(
-                            onFinish: (answers) {
-                              // 👈 بعد ما يخلص الأسئلة، يروح للروتين
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const RoutinePage(),
+                      () async {
+                        final hasSeen = await ApiService.hasSeenQuestions();
+                        if (!context.mounted) return;
+
+                        if (hasSeen) {
+                          // 👈 المستخدم شاف الأسئلة قبل كده، نولّد الروتين على طول
+                          final result = await ApiService.generateRoutine(
+                            skinType: skinType,
+                            concerns: concerns
+                                .map((c) => c.name.toLowerCase())
+                                .toList(),
+                          );
+                          if (!context.mounted) return;
+
+                          if (result['success']) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RoutinePage(),
+                              ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  result['error'] ??
+                                      'Failed to generate routine',
                                 ),
-                              );
-                            },
-                            onSkip: () {
-                              // 👈 لو ساب الأسئلة، يروح للروتين برضه
-                              Navigator.pushReplacement(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const RoutinePage(),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
+                                backgroundColor: AppColors.error,
+                              ),
+                            );
+                          }
+                        } else {
+                          // 👈 أول مرة، نروح الأسئلة
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => QuestionsFlowScreen(
+                                skinType: skinType,
+                                concerns: concerns
+                                    .map((c) => c.name.toLowerCase())
+                                    .toList(),
+                                onFinish: (answers) async {
+                                  // نحفظ إنه شاف الأسئلة
+                                  await ApiService.setQuestionsSeen();
+                                  if (!context.mounted) return;
+
+                                  // نولّد الروتين
+                                  final result =
+                                      await ApiService.generateRoutine(
+                                        skinType: skinType,
+                                        concerns: concerns
+                                            .map((c) => c.name.toLowerCase())
+                                            .toList(),
+                                      );
+                                  if (!context.mounted) return;
+
+                                  if (result['success']) {
+                                    Navigator.pushReplacement(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => const RoutinePage(),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+                        }
+                      },
                 ),
 
                 const SizedBox(height: 14),
