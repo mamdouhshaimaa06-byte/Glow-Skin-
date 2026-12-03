@@ -6,7 +6,8 @@ It also does not touch the auth service's tables (photos.user_id is just a numbe
 import os
 import uuid
 from datetime import datetime, timezone
-import time  # 👈 ضيفي السطر ده
+import time
+from concurrent.futures import ThreadPoolExecutor  # 👈 جديد
 
 import jwt
 from dotenv import load_dotenv
@@ -19,11 +20,14 @@ try:
     from upload_service.quality import check_image_quality
     from upload_service.ai_model.inference import (
         predict_skin_type,
-        predict_skin_concerns,
+        predict_skin_concerns,  # 👈 ضيفنا
     )
 except ImportError:
     from quality import check_image_quality
-    from ai_model.inference import predict_skin_type, predict_skin_concerns
+    from ai_model.inference import (
+        predict_skin_type,
+        predict_skin_concerns,  # 👈 ضيفنا
+    )
 
 load_dotenv()
 
@@ -31,15 +35,15 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 SECRET_KEY = os.environ["SECRET_KEY"]
 
 MAX_MB = 5
-QUALITY_CHECK_ON = os.getenv("QUALITY_CHECK", "on").lower() == "on"  # set QUALITY_CHECK=off in .env to disable while testing
-ALLOWED_FORMATS = {"JPEG": "jpg", "PNG": "png"}  # real format detected from file content
+QUALITY_CHECK_ON = os.getenv("QUALITY_CHECK", "on").lower() == "on"
+ALLOWED_FORMATS = {"JPEG": "jpg", "PNG": "png"}
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "uploads")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["MAX_CONTENT_LENGTH"] = MAX_MB * 1024 * 1024
-CORS(app)  # restrict origins before final delivery
+CORS(app)
 db = SQLAlchemy(app)
 
 
@@ -96,7 +100,6 @@ def load_uploaded_image():
     if file is None or not file.filename:
         return None, None, error("No file provided (the form field name must be 'file')", 400)
 
-    # check the real content, not just the extension or the declared type
     try:
         probe = Image.open(file.stream)
         probe.verify()
@@ -182,6 +185,8 @@ def get_photo(photo_id):
     if photo is None or photo.user_id != user_id:
         return error("Photo not found", 404)
     return send_from_directory(UPLOAD_DIR, photo.filename, mimetype=photo.content_type)
+
+
 @app.post("/upload/analyze")
 def analyze():
     total_start = time.time()
@@ -214,26 +219,36 @@ def analyze():
     file.save(path)
     print(f"⏱️ [BACKEND] Save image: {(time.time() - save_start) * 1000:.0f}ms")
 
-    # ============ الموديل القديم (skin type) ============
+    # ============ تشغيل الموديلين في نفس الوقت (ThreadPoolExecutor) ============
     try:
-        ai_start = time.time()
-        prediction = predict_skin_type(path)
-        print(f"⏱️ [BACKEND] Skin type prediction: {(time.time() - ai_start) * 1000:.0f}ms")
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            future_skin_type = executor.submit(predict_skin_type, path)
+            future_concerns = executor.submit(predict_skin_concerns, path)
+
+            # الموديل الأول (Skin Type) — إجباري
+            ai_start = time.time()
+            try:
+                prediction = future_skin_type.result()
+                print(f"⏱️ [BACKEND] Skin type prediction: {(time.time() - ai_start) * 1000:.0f}ms")
+            except Exception as exc:
+                print(f"Skin type analysis failed: {exc}")
+                os.remove(path)
+                return error("Skin analysis failed, please try again", 502)
+
+            # الموديل التاني (Skin Concerns) — اختياري (لو فشل، مش هنفشل الطلب)
+            concerns_start = time.time()
+            concerns_result = {"concerns": []}
+            try:
+                concerns_result = future_concerns.result()
+                print(f"⏱️ [BACKEND] Skin concerns prediction: {(time.time() - concerns_start) * 1000:.0f}ms")
+            except Exception as exc:
+                print(f"⚠️ Skin concerns failed (non-fatal): {exc}")
     except Exception as exc:
-        print(f"Skin type analysis failed: {exc}")
+        print(f"ThreadPool error: {exc}")
         os.remove(path)
-        return error("Skin analysis failed, please try again", 502)
+        return error("Analysis failed, please try again", 500)
 
-    # ============ الموديل الجديد (skin concerns) ============
-    concerns_result = {"concerns": []}
-    try:
-        concerns_start = time.time()
-        concerns_result = predict_skin_concerns(path)
-        print(f"⏱️ [BACKEND] Skin concerns prediction: {(time.time() - concerns_start) * 1000:.0f}ms")
-    except Exception as exc:
-        print(f"⚠️ Skin concerns failed (non-fatal): {exc}")
-        # مش بنفشل الطلب كله — بنرجع concerns فاضية
-
+    # ============ حفظ الصورة في الداتابيز ============
     db_start = time.time()
     photo = Photo(
         user_id=user_id,
@@ -255,3 +270,10 @@ def analyze():
         "confidence": prediction["confidence"],
         "concerns": concerns_result.get("concerns", []),
     }), 201
+
+
+with app.app_context():
+    db.create_all()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5002)

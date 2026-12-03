@@ -9,5 +9,4 @@ pillow
 gunicorn
 opencv-python-headless>=4.8,<5
 numpy
-inference-sdk
-requests
+gradio_client

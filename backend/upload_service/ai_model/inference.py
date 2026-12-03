@@ -1,107 +1,104 @@
-import base64
-import io
+"""GlowSkin - AI inference using Hugging Face (Gradio Client)."""
+
 import os
 
-import requests
+from gradio_client import Client, handle_file
 from dotenv import load_dotenv
-from PIL import Image
-
-try:
-    from inference_sdk import InferenceHTTPClient, InferenceConfiguration
-except ImportError:
-    InferenceHTTPClient = None
-    InferenceConfiguration = None
 
 load_dotenv()
 
-# ============ الموديل القديم (skin type) ============
-WORKSPACE_NAME = "bassant-mostafa"
-SKIN_TYPE_WORKFLOW_ID = "skin-type-vskin-type-ng2uj-rqz6p-1-resnet50-t1-logic"
-SKIN_TYPE_URL = f"https://serverless.roboflow.com/infer/workflows/{WORKSPACE_NAME}/{SKIN_TYPE_WORKFLOW_ID}"
+# ============ Hugging Face Spaces ============
+HF_SKIN_TYPE_SPACE = "bassanthemdan/glow-skin-classifier-bassant"
+HF_SKIN_CONCERNS_SPACE = "bassanthemdan/skin-problems-bassant"
 
-# ============ الموديل الجديد (skin concerns) ============
-SKIN_CONCERNS_WORKFLOW_ID = "2ndmodel-1-resnet50-t1-v2ndmodel-1-resnet50-t1-logic"
-
-# Session واحد للاتصال (connection reuse)
-_session = requests.Session()
-
-# عميل Roboflow للموديل الجديد
-_roboflow_client = None
-if InferenceHTTPClient is not None:
-    try:
-        _roboflow_client = InferenceHTTPClient(
-            api_url="https://serverless.roboflow.com",
-            api_key=os.getenv("ROBOFLOW_API_KEY"),
-        ).configure(
-            InferenceConfiguration(api_key_transport="header")
-        )
-    except Exception as e:
-        print(f"⚠️ Failed to init Roboflow client: {e}")
+# Clients (connection reuse)
+_skin_type_client = None
+_skin_concerns_client = None
 
 
-def _compress_image(image_path):
-    """تصغير الصورة قبل الرفع (أسرع)."""
-    img = Image.open(image_path).convert("RGB")
-    if max(img.size) > 640:
-        ratio = 640 / max(img.size)
-        new_size = (int(img.width * ratio), int(img.height * ratio))
-        img = img.resize(new_size, Image.Resampling.LANCZOS)
-
-    buffer = io.BytesIO()
-    img.save(buffer, format="JPEG", quality=85)
-    return base64.b64encode(buffer.getvalue()).decode()
+def _get_skin_type_client():
+    global _skin_type_client
+    if _skin_type_client is None:
+        _skin_type_client = Client(HF_SKIN_TYPE_SPACE)
+    return _skin_type_client
 
 
-# ============ الموديل القديم (skin type) ============
+def _get_concerns_client():
+    global _skin_concerns_client
+    if _skin_concerns_client is None:
+        _skin_concerns_client = Client(HF_SKIN_CONCERNS_SPACE)
+    return _skin_concerns_client
+
+
+# ============ Skin Type ============
 def predict_skin_type(image_path):
-    """Predict skin type using Roboflow API."""
+    """Predict skin type using Hugging Face Space."""
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Image not found: {image_path}")
 
-    api_key = os.getenv("ROBOFLOW_API_KEY")
-    if not api_key:
-        raise RuntimeError("ROBOFLOW_API_KEY is missing in .env")
+    client = _get_skin_type_client()
 
-    image_b64 = _compress_image(image_path)
-
-    resp = _session.post(
-        SKIN_TYPE_URL,
-        json={
-            "api_key": api_key,
-            "inputs": {"image": {"type": "base64", "value": image_b64}},
-        },
-        timeout=30,
+    result = client.predict(
+        handle_file(image_path),
+        api_name="/predict",
     )
-    resp.raise_for_status()
 
-    prediction = resp.json()["outputs"][0]["predictions"]
+    print(f"🔍 [HF] Raw result: {result}")
+
+    # الـ result = (string, dict)
+    if isinstance(result, tuple) and len(result) >= 2:
+        data = result[1]  # 👈 العنصر التاني (Dict)
+        if isinstance(data, dict):
+            skin_type = data.get("label", "unknown")
+            confidences = data.get("confidences", [])
+            if confidences and len(confidences) > 0:
+                confidence = confidences[0].get("confidence", 0.0)
+            else:
+                confidence = 0.0
+        else:
+            skin_type = "unknown"
+            confidence = 0.0
+    else:
+        skin_type = "unknown"
+        confidence = 0.0
+
     return {
-        "skin_type": prediction["top"],
-        "confidence": prediction["confidence"],
+        "skin_type": skin_type,
+        "confidence": float(confidence),
     }
 
 
-# ============ الموديل الجديد (skin concerns) ============
+# ============ Skin Concerns ============
 def predict_skin_concerns(image_path):
-    """Predict skin concerns using Roboflow SDK."""
-    if _roboflow_client is None:
-        raise RuntimeError(
-            "inference-sdk not installed or ROBOFLOW_API_KEY missing. "
-            "Run: pip install inference-sdk"
-        )
-
+    """Predict skin concerns using Hugging Face Space (Skin Problems)."""
     if not os.path.isfile(image_path):
         raise FileNotFoundError(f"Image not found: {image_path}")
 
-    result = _roboflow_client.run_workflow(
-        workspace_name=WORKSPACE_NAME,
-        workflow_id=SKIN_CONCERNS_WORKFLOW_ID,
-        images={"image": image_path},
-        use_cache=True,
+    client = _get_concerns_client()
+
+    result = client.predict(
+        handle_file(image_path),
+        api_name="/predict_skin_problems",
     )
 
-    # 👇 اطبعي شكل الـ response عشان نعرف نستخرجه
-    print(f"🔍 [SKIN_CONCERNS] Raw response: {result}")
+    print(f"🔍 [HF Concerns] Raw result: {result}")
 
-    # ⚠️ شكل الـ response مش معروف — هنعالجه بعد ما نشوف الـ print
-    return {"concerns": result}
+    # الـ result = (dict, dict)
+    if isinstance(result, tuple) and len(result) >= 2:
+        data = result[0]  # 👈 العنصر الأول (فيه confidences)
+        if isinstance(data, dict):
+            confidences = data.get("confidences", [])
+            # نرجع كل الـ concerns اللي ثقتها > 0.1 (10%)
+            concerns = [
+                {
+                    "name": c.get("label", "unknown"),
+                    "confidence": float(c.get("confidence", 0.0)),
+                }
+                for c in confidences
+                if c.get("confidence", 0.0) > 0.1
+            ]
+            # ترتيب حسب الثقة (الأعلى الأول)
+            concerns.sort(key=lambda x: x["confidence"], reverse=True)
+            return {"concerns": concerns}
+
+    return {"concerns": []}

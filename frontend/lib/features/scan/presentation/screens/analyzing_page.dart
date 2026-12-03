@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/services/api_service.dart';
-import 'package:glow_skin/core/widgets/app_background.dart'; // 👈
+import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
 import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
 import 'package:glow_skin/features/scan/presentation/screens/results_page.dart';
@@ -19,7 +19,7 @@ class AnalyzingPage extends StatefulWidget {
 
 class _AnalyzingPageState extends State<AnalyzingPage> {
   static const bool _showMesh = true;
-  bool _cancelled = false; // 👈 جديد
+  bool _cancelled = false;
 
   static const _barGradient = LinearGradient(
     begin: AlignmentDirectional.centerStart,
@@ -63,73 +63,55 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
     });
 
     print('🔍 [Analyze] ========== START ==========');
-    print('🔍 [Analyze] Starting quality check...');
 
-    // 1. Quality Check (من الباك)
-    final qualityResult = await ApiService.checkQuality(widget.image);
+    // 👇 نداء واحد للـ endpoint الحقيقي (quality + AI في نفس الوقت)
+    final result = await ApiService.analyzeSkin(widget.image);
 
-    print('🔍 [Analyze] Quality result: $qualityResult');
-    print('🔍 [Analyze] mounted: $mounted, cancelled: $_cancelled');
+    print('🔍 [Analyze] Result: $result');
 
-    if (!mounted || _cancelled) {
-      print('🔍 [Analyze] RETURNING (mounted or cancelled)');
-      return;
-    }
+    if (!mounted || _cancelled) return;
     _timer?.cancel();
 
-    // 👇 2. تحققي من success و data.ok (الاتنين)
-    if (!qualityResult['success'] ||
-        qualityResult['data'] == null ||
-        qualityResult['data']['ok'] != true) {
-      final code = qualityResult['data']?['code'] ?? 'unknown';
-      print('🔍 [Analyze] Quality failed: $code');
+    // ---- فشل ----
+    if (result['success'] != true) {
+      final code = result['code'] ?? 'unknown';
+      print('🔍 [Analyze] Failed: $code');
       _showQualityErrorDialog(code);
       return;
     }
 
-    print('🔍 [Analyze] Quality OK, waiting 800ms...');
-
-    // 3. لو نجح، كملي بالبيانات الوهمية
-    await Future.delayed(const Duration(milliseconds: 800));
+    // ---- نجاح ----
+    final data = result['data'] as Map<String, dynamic>;
+    final analysis = SkinAnalysisResult.fromApiJson(data);
 
     print(
-      '🔍 [Analyze] After delay, mounted: $mounted, cancelled: $_cancelled',
+      '🔍 [Analyze] skinType=${analysis.skinType}, '
+      'confidence=${analysis.skinMatch}, '
+      'concerns=${analysis.concerns.length}',
     );
 
-    if (!mounted || _cancelled) {
-      print('🔍 [Analyze] RETURNING after delay');
-      return;
-    }
-
-    print('🔍 [Analyze] Navigating to ResultsPage...');
+    // نستنى شوية عشان الأنيميشن يخلص بشكل ناعم
+    await Future.delayed(const Duration(milliseconds: 400));
+    if (!mounted || _cancelled) return;
 
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => ResultsPage(
           image: widget.image,
-          skinType: 'oily',
-          score: 85,
-          concerns: [
-            SkinConcern('Acne', 87),
-            SkinConcern('Blackheads', 74),
-            SkinConcern('Dark Spots', 81),
-          ],
+          skinType: analysis.skinType,
+          score: analysis.score,
+          skinMatch: analysis.skinMatch,
+          concerns: analysis.concerns,
         ),
       ),
     );
-
-    print('🔍 [Analyze] ========== END ==========');
   }
 
   void _cancel() {
-    _cancelled = true; // 👈 منع أي كود بعد الإلغاء
+    _cancelled = true;
     _timer?.cancel();
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      '/home',
-      (route) => false, // 👈 يروح للـ Home
-    );
+    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
   void _showQualityErrorDialog(String code) {
@@ -165,6 +147,10 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
         title = 'جودة الصورة قليلة';
         message = 'من فضلك ارفعي صورة بجودة أعلى.';
         break;
+      case 'ai_failed':
+        title = 'فشل التحليل';
+        message = 'حصل خطأ في تحليل الصورة، جرّبي تاني.';
+        break;
       default:
         title = 'الصورة مش مناسبة';
         message = 'من فضلك ارفعي صورة تانية.';
@@ -179,11 +165,11 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(ctx); // يقفل الـ Dialog
+              Navigator.pop(ctx);
               Navigator.pushNamedAndRemoveUntil(
                 context,
                 '/home',
-                (route) => false, // يمسح كل الصفحات اللي ورا
+                (route) => false,
               );
             },
             child: const Text('حاول تاني'),
@@ -205,7 +191,6 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
     final percent = (_progress.clamp(0.0, 1.0) * 100).toInt();
     final percentText = '${context.digits(percent)}%';
 
-    // 👇 لفينا الصفحة بـ AppBackground
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -252,11 +237,11 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
                   decoration: BoxDecoration(
-                    color: AppColors.surface, // 👈
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.shadowPurple, // 👈
+                        color: AppColors.shadowPurple,
                         blurRadius: 24,
                         offset: const Offset(0, 8),
                       ),
@@ -343,11 +328,11 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
         padding: const EdgeInsets.symmetric(horizontal: 24),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.surface.withValues(alpha: 0.85), // 👈
+          color: AppColors.surface.withValues(alpha: 0.85),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: AppColors.shadowPurple, // 👈
+              color: AppColors.shadowPurple,
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -376,7 +361,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
               borderRadius: BorderRadius.circular(32),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.brandPurple.withValues(alpha: 0.18), // 👈
+                  color: AppColors.brandPurple.withValues(alpha: 0.18),
                   blurRadius: 24,
                   offset: const Offset(0, 10),
                 ),
@@ -399,9 +384,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                         gradient: _barGradient,
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.brandPurple.withValues(
-                              alpha: 0.6,
-                            ), // 👈
+                            color: AppColors.brandPurple.withValues(alpha: 0.6),
                             blurRadius: 10,
                             spreadRadius: 2,
                           ),
@@ -431,16 +414,13 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
             height: 26,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isDone
-                  ? AppColors
-                        .scanStepDoneBg // 👈
-                  : Colors.transparent,
+              color: isDone ? AppColors.scanStepDoneBg : Colors.transparent,
               border: isDone
                   ? null
                   : Border.all(
                       color: isCurrent
                           ? AppColors.brandPurple
-                          : AppColors.scanStepOffBorder, // 👈
+                          : AppColors.scanStepOffBorder,
                       width: 2,
                     ),
             ),
@@ -448,7 +428,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                 ? const Icon(
                     Icons.check,
                     size: 16,
-                    color: AppColors.scanStepDoneIcon, // 👈
+                    color: AppColors.scanStepDoneIcon,
                   )
                 : isCurrent
                 ? const Center(
@@ -471,7 +451,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                     ? AppColors.hint
                     : isCurrent
                     ? AppColors.titleDark
-                    : AppColors.scanStepOffBorder, // 👈
+                    : AppColors.scanStepOffBorder,
               ),
             ),
           ),
@@ -497,7 +477,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                 height: 8,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: AppColors.scanProgressTrack, // 👈
+                    color: AppColors.scanProgressTrack,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
@@ -521,7 +501,7 @@ class _AnalyzingPageState extends State<AnalyzingPage> {
                   width: 22,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: AppColors.surface, // 👈
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.brandPurple, width: 3),
                   ),
@@ -539,9 +519,8 @@ class _MeshPainter extends CustomPainter {
   _MeshPainter(this.progress);
   final double progress;
 
-  // ... (باقي الكود زي ما هو، بس غير الألوان لـ AppColors)
   static const _top = Offset(.50, .25);
-  // ... (باقي النقاط زي ما هي)
+  // ... (باقي النقاط زي ما هي في ملفك الأصلي — متغيّرش فيها)
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -551,20 +530,17 @@ class _MeshPainter extends CustomPainter {
     Offset p(Offset o) => Offset(o.dx * size.width, o.dy * size.height);
 
     final line = Paint()
-      ..color = AppColors.surface
-          .withValues(alpha: opacity) // 👈
+      ..color = AppColors.surface.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 
-    // ... (باقي الكود زي ما هو)
+    // ... (باقي الكود زي ما هو في ملفك الأصلي)
 
-    final fill = Paint()
-      ..color = AppColors.surface.withValues(alpha: opacity); // 👈
+    final fill = Paint()..color = AppColors.surface.withValues(alpha: opacity);
     final ring = Paint()
-      ..color = AppColors.brandPurple
-          .withValues(alpha: opacity) // 👈
+      ..color = AppColors.brandPurple.withValues(alpha: opacity)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4;
     // ... (باقي الكود زي ما هو)

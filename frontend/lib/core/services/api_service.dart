@@ -5,10 +5,10 @@ import 'dart:io';
 
 class ApiService {
   // ============ BASE URLs ============
-  static const String authBaseUrl = 'http://192.168.137.1:5001';
-  static const String uploadBaseUrl = 'http://192.168.137.1:5002';
-  static const String routineBaseUrl = 'http://192.168.137.1:5004';
-  static const String productBaseUrl = 'http://192.168.137.1:5003';
+  static const String authBaseUrl = 'http://172.25.15.85:5001';
+  static const String uploadBaseUrl = 'http://172.25.15.85:5002';
+  static const String routineBaseUrl = 'http://172.25.15.85:5004';
+  static const String productBaseUrl = 'http://172.25.15.85:5003';
   // ============ REGISTER ============
   static Future<Map<String, dynamic>> register({
     required String username,

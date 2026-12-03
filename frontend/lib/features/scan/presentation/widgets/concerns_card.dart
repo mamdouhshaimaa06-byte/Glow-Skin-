@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:glow_skin/core/constants/app_colors.dart'; // 👈
+import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
 import '../../domain/entities/skin_analysis_result.dart';
 
@@ -14,7 +14,7 @@ ConcernLevel levelFromPercent(int percent) {
 class ConcernItem {
   const ConcernItem(this.name, this.level, {this.percent});
 
-  final String name;
+  final String name; // 👈 خام (snake_case) — ده اللي بيتعرض في _concernLabel
   final ConcernLevel level;
   final int? percent;
 
@@ -33,15 +33,15 @@ extension on ConcernLevel {
   };
 
   Color get textColor => switch (this) {
-    ConcernLevel.high => AppColors.brandPurple, // 👈
-    ConcernLevel.medium => AppColors.brandPink, // 👈
-    ConcernLevel.low => AppColors.scanLowBar, // 👈
+    ConcernLevel.high => AppColors.brandPurple,
+    ConcernLevel.medium => AppColors.brandPink,
+    ConcernLevel.low => AppColors.scanLowBar,
   };
 
   Color get barColor => switch (this) {
-    ConcernLevel.high => AppColors.scanHighBar, // 👈
-    ConcernLevel.medium => AppColors.brandPink, // 👈
-    ConcernLevel.low => AppColors.scanLowBar, // 👈
+    ConcernLevel.high => AppColors.scanHighBar,
+    ConcernLevel.medium => AppColors.brandPink,
+    ConcernLevel.low => AppColors.scanLowBar,
   };
 
   double get defaultValue => switch (this) {
@@ -51,16 +51,34 @@ extension on ConcernLevel {
   };
 }
 
+// 👇 ضفنا mapping لأسماء الـ AI (wrinkles, pores, ... إلخ)
 String _concernLabel(BuildContext context, String name) {
   const keys = {
+    // existing
     'acne': 'acne',
     'blackheads': 'blackheads',
     'dark spots': 'dark_spots',
     'dark_spots': 'dark_spots',
     'darkspots': 'dark_spots',
+    // 👇 ضيفي الـ keys دي في AppStrings (أو استخدمي fallback)
+    'wrinkles': 'wrinkles',
+    'pores': 'pores',
+    'redness': 'redness',
+    'dryness': 'dryness',
+    'oiliness': 'oiliness',
+    'sensitivity': 'sensitivity',
+    'uneven_texture': 'uneven_texture',
+    'dullness': 'dullness',
   };
   final k = keys[name.trim().toLowerCase()];
-  return k == null ? name : context.tr(k);
+  if (k == null) {
+    // 👇 fallback: نعمل pretty name من الاسم الخام
+    return name
+        .split('_')
+        .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+        .join(' ');
+  }
+  return context.tr(k);
 }
 
 class ConcernsCard extends StatelessWidget {
@@ -84,11 +102,11 @@ class ConcernsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
       decoration: BoxDecoration(
-        color: AppColors.surface, // 👈
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPurple.withValues(alpha: 0.14), // 👈
+            color: AppColors.brandPurple.withValues(alpha: 0.14),
             blurRadius: 24,
             offset: const Offset(0, 8),
           ),
@@ -103,7 +121,7 @@ class ConcernsCard extends StatelessWidget {
               Text(
                 context.tr('detected_concerns'),
                 style: const TextStyle(
-                  color: AppColors.scanInk, // 👈
+                  color: AppColors.scanInk,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -113,7 +131,7 @@ class ConcernsCard extends StatelessWidget {
                     .tr('concerns_found')
                     .replaceAll('{n}', '${items.length}'),
                 style: const TextStyle(
-                  color: AppColors.brandPurple, // 👈
+                  color: AppColors.brandPurple,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -143,9 +161,9 @@ class _ConcernRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              _concernLabel(context, item.name),
+              _concernLabel(context, item.name), // 👈 بيعمل lookup أو fallback
               style: const TextStyle(
-                color: AppColors.scanInk, // 👈
+                color: AppColors.scanInk,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
               ),
@@ -184,7 +202,7 @@ class _Bar extends StatelessWidget {
           borderRadius: BorderRadius.circular(h),
           child: Stack(
             children: [
-              Container(height: h, color: AppColors.scanBarTrack), // 👈
+              Container(height: h, color: AppColors.scanBarTrack),
               FractionallySizedBox(
                 widthFactor: v.clamp(0.0, 1.0),
                 alignment: AlignmentDirectional.centerStart,
