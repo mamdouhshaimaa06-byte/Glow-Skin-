@@ -3,32 +3,42 @@
 It does NOT call the auth service: it verifies the JWT itself using the shared SECRET_KEY.
 It also does not touch the auth service's tables (photos.user_id is just a number).
 """
+import logging
 import os
-import uuid
-from datetime import datetime, timezone
 import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 
 import jwt
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
 from PIL import Image
 
 try:
     from upload_service.quality import check_image_quality
-    # from upload_service.ai_model.inference import (  # 👈 علّقي
-    #     predict_skin_type,
-    #     predict_skin_concerns,
-    # )
+    from upload_service.ai_model.inference import predict_skin_type, predict_skin_concerns
+    from upload_service.analyses import init_analyses
+    from upload_service.scoring import compute_skin_score, detected_concerns, to_jsonable
 except ImportError:
     from quality import check_image_quality
-    # from ai_model.inference import predict_skin_type, predict_skin_concerns  # 👈 علّقي
+    from ai_model.inference import predict_skin_type, predict_skin_concerns
+    from analyses import init_analyses
+    from scoring import compute_skin_score, detected_concerns, to_jsonable
 
 load_dotenv()
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+if DATABASE_URL.startswith("postgresql://"):  # SQLAlchemy 2.1 would pick psycopg v3
+    DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len("postgresql://"):]
 SECRET_KEY = os.environ["SECRET_KEY"]
+DB_AUTO_CREATE = os.getenv("DB_AUTO_CREATE", "on").lower() == "on"  # off in production
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+log = logging.getLogger("upload_service")
 
 MAX_MB = 5
 QUALITY_CHECK_ON = os.getenv("QUALITY_CHECK", "on").lower() == "on"
@@ -65,8 +75,8 @@ class Photo(db.Model):
         }
 
 
-def error(message, status):
-    return jsonify({"detail": message}), status
+def error(message, status, **extra):
+    return jsonify({"detail": message, **extra}), status
 
 
 def current_user_id():
@@ -75,14 +85,19 @@ def current_user_id():
         return None
     try:
         payload = jwt.decode(header[7:], SECRET_KEY, algorithms=["HS256"])
+        if payload.get("scope"):  # reset tokens are not login tokens
+            return None
         return int(payload["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None
 
 
-@app.errorhandler(413)
-def too_large(_):
-    return error(f"File too large (max {MAX_MB} MB)", 413)
+@app.errorhandler(HTTPException)
+def json_http_error(exc):
+    """404 / 405 / ... as JSON instead of an HTML page."""
+    if exc.code == 413:
+        return error(f"File too large (max {MAX_MB} MB)", 413)
+    return jsonify({"detail": exc.description}), exc.code
 
 
 @app.get("/health")
@@ -185,23 +200,19 @@ def get_photo(photo_id):
 
 @app.post("/upload/analyze")
 def analyze():
+    """Runs both models, saves the photo + the analysis (history), returns the result."""
     total_start = time.time()
-    print("⏱️ [BACKEND] ========== ANALYZE START ==========")
 
     user_id = current_user_id()
     if user_id is None:
         return error("Not authenticated", 401)
 
-    load_start = time.time()
     file, fmt, err = load_uploaded_image()
-    print(f"⏱️ [BACKEND] Load image: {(time.time() - load_start) * 1000:.0f}ms")
     if err:
         return err
 
     if QUALITY_CHECK_ON:
-        qc_start = time.time()
         result = run_quality_check(file)
-        print(f"⏱️ [BACKEND] Quality check: {(time.time() - qc_start) * 1000:.0f}ms")
         if not result["ok"]:
             return jsonify({
                 "detail": result["message"],
@@ -209,23 +220,40 @@ def analyze():
                 "metrics": result["metrics"],
             }), 422
 
-    save_start = time.time()
     filename = f"{uuid.uuid4().hex}.{ALLOWED_FORMATS[fmt]}"
     path = os.path.join(UPLOAD_DIR, filename)
     file.save(path)
-    print(f"⏱️ [BACKEND] Save image: {(time.time() - save_start) * 1000:.0f}ms")
 
-    # ============ بيانات وهمية (بدل الموديل) ============
-    prediction = {"skin_type": "oily", "confidence": 0.85}
-    concerns_result = {
-        "concerns": [
-            {"name": "acne", "confidence": 0.75},
-            {"name": "blackheads", "confidence": 0.62},
-            {"name": "dark_spots", "confidence": 0.45},
-        ]
-    }
+    # both models run at the same time
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        future_skin_type = executor.submit(predict_skin_type, path)
+        future_concerns = executor.submit(predict_skin_concerns, path)
 
-    db_start = time.time()
+        # skin type model: required
+        try:
+            prediction = future_skin_type.result()
+        except Exception as exc:
+            log.exception("Skin type analysis failed")
+            os.remove(path)
+            if "quota" in str(exc).lower():  # Hugging Face ZeroGPU daily limit
+                return error(
+                    "The AI model is busy right now (daily limit reached), please try again later",
+                    503,
+                    code="model_quota_exceeded",
+                )
+            return error("Skin analysis failed, please try again", 502)
+
+        # concerns model: optional (a failure does not fail the request)
+        try:
+            concerns = future_concerns.result().get("concerns", [])
+        except Exception:
+            log.exception("Skin concerns analysis failed (non-fatal)")
+            concerns = []
+
+    # keep only the detected problems, each with its severity (Mild / Moderate / High)
+    concerns = detected_concerns(to_jsonable(concerns))
+    skin_score = compute_skin_score(concerns)
+
     photo = Photo(
         user_id=user_id,
         filename=filename,
@@ -234,22 +262,62 @@ def analyze():
         size_bytes=os.path.getsize(path),
     )
     db.session.add(photo)
-    db.session.commit()
-    print(f"⏱️ [BACKEND] DB save: {(time.time() - db_start) * 1000:.0f}ms")
+    db.session.flush()  # gives photo.id without a second commit
 
-    print(f"⏱️ [BACKEND] TOTAL: {(time.time() - total_start) * 1000:.0f}ms")
-    print("⏱️ [BACKEND] ========== ANALYZE END ==========")
+    analysis = Analysis(
+        user_id=user_id,
+        photo_id=photo.id,
+        skin_type=str(prediction["skin_type"])[:30],
+        confidence=prediction["confidence"],
+        concerns=concerns,
+        skin_score=skin_score,
+    )
+    db.session.add(analysis)
+    db.session.commit()
+
+    log.info("analyze user=%s took %.0fms", user_id, (time.time() - total_start) * 1000)
 
     return jsonify({
+        "analysis_id": analysis.id,
         "photo_id": photo.id,
         "skin_type": prediction["skin_type"],
         "confidence": prediction["confidence"],
-        "concerns": concerns_result.get("concerns", []),
+        "concerns": concerns,
+        "skin_score": skin_score,
+        "created_at": analysis.created_at.isoformat() if analysis.created_at else None,
     }), 201
 
 
-with app.app_context():
-    db.create_all()
+# history + progress chart endpoints: GET /analyses, /analyses/progress, /analyses/<id>
+Analysis = init_analyses(app, db, current_user_id, error)
+
+
+@app.delete("/analyses/me")
+def delete_my_data():
+    """Deletes ALL the user's analyses and photos (rows + image files).
+    Called by the auth service when the user deletes their account."""
+    user_id = current_user_id()
+    if user_id is None:
+        return error("Not authenticated", 401)
+
+    photos = Photo.query.filter_by(user_id=user_id).all()
+    deleted_analyses = Analysis.query.filter_by(user_id=user_id).delete()
+    for photo in photos:
+        db.session.delete(photo)
+    db.session.commit()
+
+    for photo in photos:  # files after the commit, so a DB error never leaves rows without files
+        try:
+            os.remove(os.path.join(UPLOAD_DIR, photo.filename))
+        except FileNotFoundError:
+            pass
+
+    return jsonify({"deletedAnalyses": deleted_analyses, "deletedPhotos": len(photos)})
+
+
+if DB_AUTO_CREATE:
+    with app.app_context():
+        db.create_all()  # DEV: creates missing tables (photos, analyses)
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5002)

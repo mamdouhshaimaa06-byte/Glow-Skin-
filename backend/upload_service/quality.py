@@ -1,11 +1,14 @@
 """Photo quality validation before saving or sending an image to the AI model."""
 
+import logging
 import os
 import time
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
+
+log = logging.getLogger("upload_service.quality")
 
 # -------------------- Quality thresholds --------------------
 
@@ -31,10 +34,10 @@ MODEL_PATH = os.path.join(
 _yunet = None
 
 if not hasattr(cv2, "FaceDetectorYN"):
-    print("ERROR: OpenCV FaceDetectorYN is not available.")
+    log.error("OpenCV FaceDetectorYN is not available.")
 
 elif not os.path.exists(MODEL_PATH):
-    print(f"ERROR: YuNet model not found: {MODEL_PATH}")
+    log.error(f"YuNet model not found: {MODEL_PATH}")
 
 else:
     try:
@@ -47,10 +50,10 @@ else:
             5000,
         )
 
-        print("YuNet face detector loaded successfully.")
+        log.info("YuNet face detector loaded successfully.")
 
     except Exception as exc:
-        print(f"YuNet loading failed: {exc}")
+        log.error(f"YuNet loading failed: {exc}")
 
 
 # -------------------- Helper functions --------------------
@@ -82,7 +85,7 @@ def _detect_yunet(rgb: np.ndarray):
     _, faces = _yunet.detect(bgr)
 
     if faces is None:
-        print("YuNet: No faces detected.")
+        log.debug("YuNet: No faces detected.")
         return []
 
     detected_faces = []
@@ -92,7 +95,7 @@ def _detect_yunet(rgb: np.ndarray):
         face_height = int(face[3])
         confidence = float(face[14])
 
-        print(
+        log.debug(
             f"YuNet detection: "
             f"width={face_width}, "
             f"height={face_height}, "
@@ -126,7 +129,7 @@ def check_image_quality(pil_image: Image.Image) -> dict:
     # 1. Correct image orientation
     img = ImageOps.exif_transpose(pil_image).convert("RGB")
 
-    print(f"⏱️ [QUALITY] exif_transpose: {(time.time() - t0) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] exif_transpose: {(time.time() - t0) * 1000:.0f}ms")
 
     width, height = img.size
 
@@ -138,7 +141,7 @@ def check_image_quality(pil_image: Image.Image) -> dict:
         ),
     }
 
-    print(
+    log.debug(
         f"Original image: {width}x{height}, "
         f"orientation={metrics['orientation']}"
     )
@@ -170,14 +173,14 @@ def check_image_quality(pil_image: Image.Image) -> dict:
         Image.Resampling.LANCZOS,
     )
 
-    print(f"⏱️ [QUALITY] resize: {(time.time() - t1) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] resize: {(time.time() - t1) * 1000:.0f}ms")
 
     # 👇 قياس np.array
     t2 = time.time()
 
     rgb = np.array(analysis_img)
 
-    print(f"⏱️ [QUALITY] np.array: {(time.time() - t2) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] np.array: {(time.time() - t2) * 1000:.0f}ms")
 
     # 👇 قياس brightness
     t3 = time.time()
@@ -190,7 +193,7 @@ def check_image_quality(pil_image: Image.Image) -> dict:
     # 4. Check brightness
     brightness = float(gray.mean())
 
-    print(f"⏱️ [QUALITY] brightness: {(time.time() - t3) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] brightness: {(time.time() - t3) * 1000:.0f}ms")
 
     metrics["brightness"] = round(brightness, 1)
 
@@ -218,7 +221,7 @@ def check_image_quality(pil_image: Image.Image) -> dict:
         cv2.Laplacian(gray, cv2.CV_64F).var()
     )
 
-    print(f"⏱️ [QUALITY] blur: {(time.time() - t4) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] blur: {(time.time() - t4) * 1000:.0f}ms")
 
     metrics["blur_score"] = round(blur_score, 1)
 
@@ -236,7 +239,7 @@ def check_image_quality(pil_image: Image.Image) -> dict:
     # 6. Check face detector
     faces, detector = _detect_faces(rgb)
 
-    print(f"⏱️ [QUALITY] yunet: {(time.time() - t5) * 1000:.0f}ms")
+    log.debug(f"⏱️ [QUALITY] yunet: {(time.time() - t5) * 1000:.0f}ms")
 
     metrics["face_detector"] = detector
 

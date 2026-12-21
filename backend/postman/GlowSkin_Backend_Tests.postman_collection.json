@@ -1,0 +1,1995 @@
+{
+  "info": {
+    "_postman_id": "a22ecb58-0a57-4402-975e-622de5a92862",
+    "name": "GlowSkin Backend Tests",
+    "description": "Automated tests for the GlowSkin backend (Auth, Upload/Analysis, Products, Routine).\nRun the whole collection with the Collection Runner. Before running:\n1) DEV_SHOW_CODES=on in backend/.env, 2) choose face.jpg / not_face.jpg in the upload requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Registration (GLW-59, GLW-120)",
+      "description": "",
+      "item": [
+        {
+          "name": "Register without privacy consent → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// a new email for every run, so the collection can be run again and again",
+                  "pm.collectionVariables.set(\"email\", `jumana.test+${Date.now()}@glowskin.dev`);",
+                  "pm.collectionVariables.set(\"password\", \"Glowy1234\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Rejected because consent is missing\", () => pm.expect(pm.response.json().code).to.eql(\"consent_required\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with consent = false → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register without birthdate → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Says birthdate is required\", () => pm.expect(pm.response.json().detail).to.include(\"irthdate\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register without gender → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with short password → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"Ab1\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Password rule explained\", () => pm.expect(pm.response.json().detail).to.include(\"8 characters\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register with invalid email → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"not-an-email\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register (valid) → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201 Created\", () => pm.response.to.have.status(201));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Account created with the sent data\", () => {",
+                  "    pm.expect(u.email).to.eql(pm.collectionVariables.get(\"email\"));",
+                  "    pm.expect(u.name).to.eql(\"Jumana\");",
+                  "    pm.expect(u.email_verified).to.eql(false);",
+                  "});",
+                  "pm.test(\"Privacy consent + timestamp saved\", () => {",
+                  "    pm.expect(u.consent_accepted).to.eql(true);",
+                  "    pm.expect(u.consent_at).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"Password is never returned\", () => {",
+                  "    const text = JSON.stringify(u).toLowerCase().replace(\"has_password\", \"\");",
+                  "    pm.expect(text).to.not.include(\"password\");",
+                  "});",
+                  "pm.test(\"Verification code issued (testing mode)\", () => pm.expect(u.dev_code).to.match(/^\\d{6}$/));",
+                  "pm.collectionVariables.set(\"dev_code\", u.dev_code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login before verifying email → 403",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"code = email_not_verified\", () => pm.expect(pm.response.json().code).to.eql(\"email_not_verified\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify email with wrong code → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/verify-email",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify email with correct code → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/verify-email",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{dev_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns an access token\", () => pm.expect(pm.response.json().access_token).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register already-verified email → 409",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/register",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"birthdate\": \"2003-05-10\",\n  \"gender\": \"female\",\n  \"accepted_privacy_policy\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409 Conflict\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Email already registered\", () => pm.expect(pm.response.json().detail).to.include(\"already\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login with wrong password → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"WrongPass1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Generic message (does not say which field is wrong)\", () => pm.expect(pm.response.json().detail).to.eql(\"Email or password is incorrect\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns a bearer token\", () => {",
+                  "    pm.expect(pm.response.json().access_token).to.be.a(\"string\");",
+                  "    pm.expect(pm.response.json().token_type).to.eql(\"bearer\");",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Profile (GLW-32)",
+      "description": "",
+      "item": [
+        {
+          "name": "Get my profile → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Profile fields present\", () => pm.expect(u).to.include.keys(\"name\", \"email\", \"birthdate\", \"gender\", \"skin_goals\", \"current_products\"));",
+                  "pm.test(\"No allergies stored (team decision)\", () => pm.expect(u).to.not.have.property(\"allergies\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get profile without token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit profile → 200",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jumana Atef\",\n  \"skin_goals\": [\n    \"Clear acne\",\n    \"Glow\"\n  ],\n  \"current_products\": [\n    \"Cleanser\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Confirmation message\", () => pm.expect(pm.response.json().detail).to.eql(\"Profile updated\"));",
+                  "pm.test(\"New values returned\", () => {",
+                  "    const u = pm.response.json().user;",
+                  "    pm.expect(u.name).to.eql(\"Jumana Atef\");",
+                  "    pm.expect(u.skin_goals).to.eql([\"Clear acne\", \"Glow\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edited values are saved → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Name and goals persisted\", () => {",
+                  "    pm.expect(pm.response.json().name).to.eql(\"Jumana Atef\");",
+                  "    pm.expect(pm.response.json().current_products).to.eql([\"Cleanser\"]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit with empty name → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Edit email (not allowed) → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"x@y.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Send allergies (not stored) → 400",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allergies\": [\n    \"Fragrance\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change password with wrong current → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/change-password",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current_password\": \"Nope12345\",\n  \"new_password\": \"NewGlowy123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Upload + photo quality (GLW-116, GLW-51)",
+      "description": "",
+      "item": [
+        {
+          "name": "Analyze without token → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{upload_url}}/upload/analyze",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "face.jpg"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyze without a file → 400",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{upload_url}}/upload/analyze",
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Asks for the file field\", () => pm.expect(pm.response.json().detail).to.include(\"file\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyze a photo with no face → 422",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{upload_url}}/upload/analyze",
+            "description": "Select any photo WITHOUT a face (landscape, object...) in Body → file.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "not_face.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422 (rejected)\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Explains why (quality code)\", () => pm.expect(pm.response.json().code).to.be.oneOf(",
+                  "    [\"no_face\", \"multiple_faces\", \"face_too_small\", \"too_dark\", \"too_bright\", \"blurry\", \"low_resolution\"]));",
+                  "pm.test(\"Not analyzed (no analysis id)\", () => pm.expect(pm.response.json()).to.not.have.property(\"analysis_id\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Skin analysis + history (GLW-40)",
+      "description": "",
+      "item": [
+        {
+          "name": "Analyze face photo (1st) → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{upload_url}}/upload/analyze",
+            "description": "Select a clear face photo in Body → file.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "face.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const a = pm.response.json();",
+                  "pm.test(\"Skin type + confidence returned\", () => {",
+                  "    pm.expect(a.skin_type).to.be.a(\"string\");",
+                  "    pm.expect(a.confidence).to.be.within(0, 1);",
+                  "});",
+                  "pm.test(\"Saved to history (analysis_id)\", () => pm.expect(a.analysis_id).to.be.a(\"number\"));",
+                  "pm.test(\"Skin score 0-100\", () => pm.expect(a.skin_score).to.be.within(0, 100));",
+                  "pm.test(\"Every detected problem has a severity\", () => a.concerns.forEach(c => pm.expect(c.severity).to.be.oneOf([\"Mild\", \"Moderate\", \"High\"])));",
+                  "pm.collectionVariables.set(\"analysis_id\", a.analysis_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Analyze face photo (2nd) → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{upload_url}}/upload/analyze",
+            "description": "Same face photo again (the progress chart needs 2 analyses).",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "face.jpg"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const a = pm.response.json();",
+                  "pm.test(\"Skin type + confidence returned\", () => {",
+                  "    pm.expect(a.skin_type).to.be.a(\"string\");",
+                  "    pm.expect(a.confidence).to.be.within(0, 1);",
+                  "});",
+                  "pm.test(\"Saved to history (analysis_id)\", () => pm.expect(a.analysis_id).to.be.a(\"number\"));",
+                  "pm.test(\"Skin score 0-100\", () => pm.expect(a.skin_score).to.be.within(0, 100));",
+                  "pm.test(\"Every detected problem has a severity\", () => a.concerns.forEach(c => pm.expect(c.severity).to.be.oneOf([\"Mild\", \"Moderate\", \"High\"])));",
+                  "pm.collectionVariables.set(\"analysis_id\", a.analysis_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History list → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const h = pm.response.json();",
+                  "pm.test(\"Both analyses are in the history\", () => pm.expect(h.total).to.eql(2));",
+                  "pm.test(\"Newest first\", () => pm.expect(h.items[0].id).to.be.above(h.items[1].id));",
+                  "pm.test(\"Each record has date, skin type, problems with severity\", () => h.items.forEach(i => {",
+                  "    pm.expect(i.createdAt).to.be.a(\"string\");",
+                  "    pm.expect(i.skinType).to.be.a(\"string\");",
+                  "    i.concerns.forEach(c => pm.expect(c.severity).to.be.oneOf([\"Mild\", \"Moderate\", \"High\"]));",
+                  "}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open one analysis → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses/{{analysis_id}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Full result of the same analysis\", () => {",
+                  "    pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"analysis_id\")));",
+                  "    pm.expect(pm.response.json()).to.include.keys(\"skinType\", \"concerns\", \"skinScore\", \"imagePath\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open an analysis that is not mine → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses/999999",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History without token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Progress chart (GLW-37)",
+      "description": "",
+      "item": [
+        {
+          "name": "Progress → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses/progress?days=90",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Enough data to draw the chart\", () => pm.expect(p.enoughData).to.eql(true));",
+                  "pm.test(\"One score point per analysis\", () => pm.expect(p.points.length).to.eql(2));",
+                  "pm.test(\"One line per problem, one value per date\", () => p.problems.forEach(line => {",
+                  "    pm.expect(line.series.length).to.eql(p.points.length);",
+                  "    line.series.forEach(s => pm.expect(s.level).to.be.within(0, 3));",
+                  "}));",
+                  "pm.test(\"Severity legend\", () => pm.expect(p.severityLevels).to.eql({\"None\": 0, \"Mild\": 1, \"Moderate\": 2, \"High\": 3}));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Products + warnings (GLW-226)",
+      "description": "",
+      "item": [
+        {
+          "name": "All products → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"40 products\", () => pm.expect(list.length).to.eql(40));",
+                  "pm.test(\"26 products have a warning\", () => pm.expect(list.filter(p => p.warning).length).to.eql(26));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product details in English → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/2?lang=en",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Image, price and ingredients present\", () => {",
+                  "    pm.expect(p).to.have.property(\"imageUrl\");",
+                  "    pm.expect(p.price).to.be.above(0);",
+                  "    pm.expect(p.ingredients.length).to.be.above(0);",
+                  "});",
+                  "pm.test(\"Name and ingredients in English\", () => {",
+                  "    pm.expect(p.name).to.eql(p.nameEn);",
+                  "    pm.expect(p.ingredients[0].name).to.eql(p.ingredients[0].nameEn);",
+                  "});",
+                  "pm.test(\"Warning shown in English\", () => pm.expect(p.warning).to.include(\"Avoid contact with eyes\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product details in Arabic → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/2?lang=ar",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"Name in Arabic\", () => pm.expect(p.name).to.not.eql(p.nameEn));",
+                  "pm.test(\"Warning shown in Arabic\", () => pm.expect(p.warning).to.include(\"تجنّب ملامسة العينين\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product without warning → warning is null",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/27",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"warning = null\", () => pm.expect(pm.response.json().warning).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "All ingredients of a product → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/2/ingredients?lang=en",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ingredients list\", () => pm.expect(pm.response.json().length).to.be.above(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Product that does not exist → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/99999",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Error is JSON\", () => pm.response.to.be.json);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Favorites (GLW-249)",
+      "description": "",
+      "item": [
+        {
+          "name": "Favorites empty at first → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Empty list\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add product 2 → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{product_url}}/products/2/favorite",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add product 2 again (no duplicate) → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{product_url}}/products/2/favorite",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add product 5 → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{product_url}}/products/5/favorite",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My favorites → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test(\"2 products, no duplicates\", () => pm.expect(f.map(p => p.id).sort()).to.eql([2, 5]));",
+                  "pm.test(\"Each favorite has image, name, price and warning\", () => f.forEach(p => pm.expect(p).to.include.keys(\"imageUrl\", \"name\", \"price\", \"warning\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Is product 2 a favorite? → true",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/2/favorite",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"favorite = true\", () => pm.expect(pm.response.json().favorite).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove product 2 → 200",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{product_url}}/products/2/favorite",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favorites after removing → only 5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Only product 5 left\", () => pm.expect(pm.response.json().map(p => p.id)).to.eql([5]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favorites without token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Routine (GLW-148, GLW-151)",
+      "description": "",
+      "item": [
+        {
+          "name": "Generate routine from my latest analysis → 201",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{routine_url}}/routines/generate",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Built from my latest saved analysis\", () => pm.expect(r.source).to.eql(\"analysis:\" + pm.collectionVariables.get(\"analysis_id\")));",
+                  "pm.test(\"Morning: cleanse → treat → moisturize → protect (sunscreen)\", () =>",
+                  "    pm.expect(r.morning.steps.map(s => s.stepType)).to.eql([\"cleanse\", \"treat\", \"moisturize\", \"protect\"]));",
+                  "pm.test(\"Evening has no sunscreen\", () => pm.expect(r.evening.steps.map(s => s.stepType)).to.not.include(\"protect\"));",
+                  "pm.test(\"Every step has its product (with warning field)\", () =>",
+                  "    r.morning.steps.concat(r.evening.steps).forEach(s => pm.expect(s.product).to.include.keys(\"name\", \"price\", \"warning\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Morning routine → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/me?period=morning&lang=en",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Nothing checked yet today\", () => pm.expect(r.progress.completed).to.eql(0));",
+                  "pm.test(\"Products in English\", () => pm.expect(r.steps[0].product.name).to.eql(r.steps[0].product.nameEn));",
+                  "pm.collectionVariables.set(\"step_id\", r.steps[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Evening routine → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/me?period=evening",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Evening period\", () => pm.expect(pm.response.json().period).to.eql(\"evening\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check a step → 200",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{routine_url}}/routines/steps/{{step_id}}/complete",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 step completed\", () => pm.expect(pm.response.json().progress.completed).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check the same step again (no double count)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{routine_url}}/routines/steps/{{step_id}}/complete",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Still 1 completed\", () => pm.expect(pm.response.json().progress.completed).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Uncheck the step → 200",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{routine_url}}/routines/steps/{{step_id}}/complete",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"completed\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"0 completed\", () => pm.expect(pm.response.json().progress.completed).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check it again (saved for today)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{routine_url}}/routines/steps/{{step_id}}/complete",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Routine progress (7 days) → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/progress?days=7",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json();",
+                  "pm.test(\"7 days\", () => pm.expect(p.days.length).to.eql(7));",
+                  "pm.test(\"Today has 1 completed step\", () => pm.expect(p.days[6].completed).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save my routine → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{routine_url}}/routines/save",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong period → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/me?period=night",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Security: reset token is not a login token",
+      "description": "",
+      "item": [
+        {
+          "name": "Forgot password → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/forgot-password",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"reset_code\", pm.response.json().dev_code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify reset code → 200",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/verify-reset-code",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"code\": \"{{reset_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"reset_token\", pm.response.json().reset_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset token on profile → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reset_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected by auth\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset token on history → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reset_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected by upload\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset token on favorites → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reset_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected by products\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset token on routine → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/me",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{reset_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Rejected by routine\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. Delete account (GLW-31)",
+      "description": "",
+      "item": [
+        {
+          "name": "Delete with wrong password → 400",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"Wrong12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Nothing deleted yet\", () => pm.expect(pm.response.json().code).to.eql(\"wrong_password\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete account → 200",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{auth_url}}/auth/me",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Account deleted\", () => pm.expect(pm.response.json().detail).to.eql(\"Account deleted\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login after delete → 401",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{auth_url}}/auth/login",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Cannot log in anymore\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "History after delete → empty",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{upload_url}}/analyses",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Analyses and photos deleted\", () => pm.expect(pm.response.json().total).to.eql(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Favorites after delete → empty",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{product_url}}/products/favorites",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Favorites deleted\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Routine after delete → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{routine_url}}/routines/me",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Routine deleted\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "auth_url",
+      "value": "http://localhost:5001"
+    },
+    {
+      "key": "upload_url",
+      "value": "http://localhost:5002"
+    },
+    {
+      "key": "product_url",
+      "value": "http://localhost:5003"
+    },
+    {
+      "key": "routine_url",
+      "value": "http://localhost:5004"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "dev_code",
+      "value": ""
+    },
+    {
+      "key": "analysis_id",
+      "value": ""
+    },
+    {
+      "key": "step_id",
+      "value": ""
+    },
+    {
+      "key": "reset_code",
+      "value": ""
+    },
+    {
+      "key": "reset_token",
+      "value": ""
+    }
+  ]
+}

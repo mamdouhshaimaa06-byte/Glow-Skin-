@@ -1,3 +1,4 @@
+# auth + upload services (product_service and routine_service have their own requirements.txt)
 flask
 flask-sqlalchemy
 flask-cors
@@ -9,5 +10,6 @@ pillow
 gunicorn
 opencv-python-headless>=4.8,<5
 numpy
-inference-sdk
+gradio_client
+google-auth
 requests

@@ -1,9 +1,7 @@
 --
--- GlowSkin database schema (reference)
--- users.password_hash is nullable: accounts created with Google sign-in have no password.
---
--- For an EXISTING database created from the old dump, run instead:
---   ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+-- الخطوة 1 (local): جداول users و email_otps و photos على داتابيز glowskin الفاضية.
+-- لداتابيز جديدة بس. لو الجداول موجودة عندك من قبل، استخدمي فولدر local_upgrade_from_old_db بدل الملف ده.
+-- users.password_hash ممكن يبقى فاضي: أكونتات Google sign-in مالهاش باسورد.
 --
 
 SET statement_timeout = 0;
@@ -69,7 +67,11 @@ CREATE TABLE public.users (
     birthdate date,
     gender character varying(20),
     created_at timestamp with time zone,
-    email_verified boolean DEFAULT false NOT NULL
+    email_verified boolean DEFAULT false NOT NULL,
+    consent_accepted boolean DEFAULT false NOT NULL,
+    consent_at timestamp with time zone,
+    skin_goals jsonb DEFAULT '[]'::jsonb NOT NULL,
+    current_products jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 CREATE SEQUENCE public.users_id_seq

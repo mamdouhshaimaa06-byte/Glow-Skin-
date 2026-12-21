@@ -22,9 +22,14 @@ def jwt_required(f):
         except jwt.PyJWTError:
             return jsonify({"error": "invalid or expired token"}), 401
 
-        user_id = payload.get(current_app.config["JWT_USER_ID_FIELD"])
-        if user_id is None:
+        # password-reset tokens (scope=reset) are not login tokens
+        if payload.get("scope"):
+            return jsonify({"error": "invalid or expired token"}), 401
+
+        try:
+            user_id = int(payload[current_app.config["JWT_USER_ID_FIELD"]])
+        except (KeyError, TypeError, ValueError):
             return jsonify({"error": "user id not found in token"}), 401
-        return f(str(user_id), *args, **kwargs)
+        return f(user_id, *args, **kwargs)
 
     return wrapper

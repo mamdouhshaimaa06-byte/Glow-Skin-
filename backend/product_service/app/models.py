@@ -29,20 +29,28 @@ class Product(db.Model):
     concerns = db.Column(ARRAY(db.Text), nullable=False, default=list)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     use_time = db.Column(db.Text, nullable=False, default="both")  # morning / evening / both
+    # تحذيرات الاستخدام (لو المنتج ليه تحذير بيظهر معاه، غير كده null)
+    warning_ar = db.Column(db.Text)
+    warning_en = db.Column(db.Text)
 
-    def to_dict(self):
+    def to_dict(self, lang="ar"):
+        """name / description بلغة التطبيق (lang = ar | en). nameEn/descriptionEn بيفضلوا موجودين."""
+        en = lang == "en"
         return {
             "id": self.id,
-            "name": self.name_ar,
+            "name": (self.name_en if en else self.name_ar) or self.name_en,
             "nameEn": self.name_en,
             "brand": self.brand,
-            "description": self.description_ar,
+            "description": (self.description_en if en else self.description_ar) or self.description_en,
             "descriptionEn": self.description_en,
             "price": float(self.price),
             "imageUrl": self.image_url,
             "category": self.category,
             "step": self.step,
             "useTime": self.use_time,
+            # null لو مفيش تحذير. بلغة التطبيق، ولو مش موجود باللغة دي بنرجّع التانية
+            "warning": ((self.warning_en if en else self.warning_ar) or self.warning_en or self.warning_ar) or None,
+            "warningEn": self.warning_en,
             "skinTypes": self.skin_types or [],
             "concerns": self.concerns or [],
         }
@@ -57,13 +65,14 @@ class Ingredient(db.Model):
     benefit_ar = db.Column(db.Text)
     benefit_en = db.Column(db.Text)
 
-    def to_dict(self):
+    def to_dict(self, lang="ar"):
+        en = lang == "en"
         return {
             "id": self.id,
-            # لو الاسم العربي مش موجود نرجّع الإنجليزي
-            "name": self.name_ar or self.name_en,
+            # بلغة التطبيق، ولو العربي مش موجود نرجّع الإنجليزي
+            "name": self.name_en if en else (self.name_ar or self.name_en),
             "nameEn": self.name_en,
-            "benefit": self.benefit_ar,
+            "benefit": (self.benefit_en if en else self.benefit_ar) or self.benefit_en or self.benefit_ar,
             "benefitEn": self.benefit_en,
         }
 
@@ -72,6 +81,6 @@ class Favorite(db.Model):
     __tablename__ = "favorites"
 
     id = db.Column(db.BigInteger, primary_key=True)
-    user_id = db.Column(db.Text, nullable=False)   # id المستخدم من الـ Auth Service
+    user_id = db.Column(db.Integer, nullable=False, index=True)   # users.id من الـ Auth Service
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"), nullable=False)
     __table_args__ = (db.UniqueConstraint("user_id", "product_id"),)

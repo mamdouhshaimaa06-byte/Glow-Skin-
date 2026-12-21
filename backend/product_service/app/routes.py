@@ -1,4 +1,5 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, abort, jsonify, request
+from sqlalchemy.exc import IntegrityError
 
 from .auth import jwt_required
 from .models import Favorite, Ingredient, Product, db, product_ingredients
@@ -6,6 +7,12 @@ from .models import Favorite, Ingredient, Product, db, product_ingredients
 bp = Blueprint("products", __name__, url_prefix="/products")
 
 DETAIL_INGREDIENTS_LIMIT = 4  # شاشة التفاصيل بتعرض أول 4 مكونات
+
+
+def _lang():
+    """لغة التطبيق: ?lang=ar|en ، أو Accept-Language. الافتراضي عربي."""
+    lang = (request.args.get("lang") or request.headers.get("Accept-Language") or "ar")
+    return "en" if lang.strip().lower().startswith("en") else "ar"
 
 
 def _ingredients_of(product_id, limit=None):
@@ -23,7 +30,6 @@ def _ingredients_of(product_id, limit=None):
 def _active_product_or_404(pid):
     p = db.session.get(Product, pid)
     if p is None or not p.is_active:
-        from flask import abort
         abort(404)
     return p
 
@@ -32,7 +38,7 @@ def _active_product_or_404(pid):
 
 @bp.get("")
 def list_products():
-    """فلاتر اختيارية: step, category, skinType, concern, brand, q, ids"""
+    """فلاتر اختيارية: step, category, skinType, concern, brand, q, ids  (+ lang=ar|en)"""
     q = Product.query.filter(Product.is_active.is_(True))
 
     if step := request.args.get("step"):
@@ -56,7 +62,8 @@ def list_products():
         q = q.filter(Product.id.in_(id_list))
 
     products = q.order_by(Product.id).all()
-    return jsonify([p.to_dict() for p in products])
+    lang = _lang()
+    return jsonify([p.to_dict(lang) for p in products])
 
 
 @bp.get("/<int:pid>")
@@ -68,8 +75,9 @@ def get_product(pid):
         .filter(product_ingredients.c.product_id == pid)
         .scalar()
     )
-    data = p.to_dict()
-    data["ingredients"] = [i.to_dict() for i in _ingredients_of(pid, DETAIL_INGREDIENTS_LIMIT)]
+    lang = _lang()
+    data = p.to_dict(lang)
+    data["ingredients"] = [i.to_dict(lang) for i in _ingredients_of(pid, DETAIL_INGREDIENTS_LIMIT)]
     data["totalIngredients"] = all_count
     return jsonify(data)
 
@@ -77,7 +85,8 @@ def get_product(pid):
 @bp.get("/<int:pid>/ingredients")
 def all_ingredients(pid):
     _active_product_or_404(pid)
-    return jsonify([i.to_dict() for i in _ingredients_of(pid)])
+    lang = _lang()
+    return jsonify([i.to_dict(lang) for i in _ingredients_of(pid)])
 
 
 @bp.get("/<int:pid>/similar")
@@ -91,7 +100,8 @@ def similar(pid):
     # نفضّل المنتجات اللي تشارك نفس أنواع البشرة
     if p.skin_types:
         q = q.filter(Product.skin_types.overlap(p.skin_types))
-    return jsonify([i.to_dict() for i in q.order_by(Product.id).limit(6).all()])
+    lang = _lang()
+    return jsonify([i.to_dict(lang) for i in q.order_by(Product.id).limit(6).all()])
 
 
 # ---------- المفضلة (محتاجة JWT) ----------
@@ -105,7 +115,17 @@ def list_favorites(user_id):
         .order_by(Favorite.id.desc())
         .all()
     )
-    return jsonify([p.to_dict() for p in products])
+    lang = _lang()
+    return jsonify([p.to_dict(lang) for p in products])
+
+
+@bp.delete("/favorites")
+@jwt_required
+def clear_favorites(user_id):
+    """بيمسح كل مفضلة المستخدم (بيتنادى لما الأكونت يتمسح)."""
+    deleted = Favorite.query.filter_by(user_id=user_id).delete()
+    db.session.commit()
+    return jsonify({"deleted": deleted})
 
 
 @bp.post("/<int:pid>/favorite")
@@ -115,7 +135,10 @@ def add_favorite(user_id, pid):
     exists = Favorite.query.filter_by(user_id=user_id, product_id=pid).first()
     if not exists:
         db.session.add(Favorite(user_id=user_id, product_id=pid))
-        db.session.commit()
+        try:
+            db.session.commit()
+        except IntegrityError:  # نفس الطلب اتبعت مرتين في نفس اللحظة
+            db.session.rollback()
     return jsonify({"favorite": True}), 201
 
 

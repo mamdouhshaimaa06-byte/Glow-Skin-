@@ -1,4 +1,7 @@
-"""GlowSkin - Auth service (register / login / me + email verification + password reset + Google sign-in).
+"""GlowSkin - Auth service.
+
+register (with privacy-policy consent) / email verification / login / Google sign-in /
+forgot + reset password / profile (view, edit, delete account).
 Runs on port 5001."""
 
 import os
@@ -8,10 +11,13 @@ from datetime import date, datetime, timedelta, timezone
 
 import bcrypt
 import jwt
+import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 from flask_cors import CORS
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.dialects.postgresql import JSONB
 from google.oauth2 import id_token as google_id_token
 from google.auth.transport import requests as google_requests
 
@@ -23,6 +29,8 @@ except ImportError:
     from auth_service.mailer import send_code
 
 DATABASE_URL = os.environ["DATABASE_URL"]
+if DATABASE_URL.startswith("postgresql://"):  # SQLAlchemy 2.1 would pick psycopg v3
+    DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len("postgresql://"):]
 SECRET_KEY = os.environ["SECRET_KEY"]
 TOKEN_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")  # Web client ID (used to verify Google ID tokens)
@@ -32,6 +40,20 @@ OTP_TTL_MIN = 10            # code valid for 10 minutes
 OTP_MAX_ATTEMPTS = 5        # wrong tries before the code is dead
 OTP_RESEND_COOLDOWN = 30    # seconds (matches "Resend code in 00:30" in the app)
 RESET_TOKEN_MINUTES = 10
+
+# TESTING ONLY: returns the email code in the API response as "dev_code" so automated tests
+# (Postman Runner / Newman) can verify the email without reading the terminal.
+# Works only while SMTP_HOST is NOT set. Never turn this on in production.
+DEV_SHOW_CODES = os.getenv("DEV_SHOW_CODES", "off").lower() == "on"
+
+# the other services (used when a user deletes their account)
+UPLOAD_SERVICE_URL = os.getenv("UPLOAD_SERVICE_URL", "http://127.0.0.1:5002").rstrip("/")
+PRODUCT_SERVICE_URL = os.getenv("PRODUCT_SERVICE_URL", "http://127.0.0.1:5003").rstrip("/")
+ROUTINE_SERVICE_URL = os.getenv("ROUTINE_SERVICE_URL", "http://127.0.0.1:5004").rstrip("/")
+
+# profile lists (goals, current products)
+LIST_MAX_ITEMS = 30
+LIST_ITEM_MAX_LEN = 100
 
 app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
@@ -60,10 +82,22 @@ class User(db.Model):
     birthdate = db.Column(db.Date, nullable=True)
     gender = db.Column(db.String(20), nullable=True)
 
-    # NEW: becomes True after the user enters the code sent to their email
+    # becomes True after the user enters the code sent to their email
     email_verified = db.Column(
         db.Boolean, nullable=False, default=False, server_default="false"
     )
+
+    # privacy-policy consent (GLW-120)
+    consent_accepted = db.Column(
+        db.Boolean, nullable=False, default=False, server_default="false"
+    )
+    consent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    # quick-questions answers, editable from the profile (GLW-139 / GLW-32)
+    # (no allergies on purpose: the team decided not to store medical details;
+    #  products show their own usage warnings instead)
+    skin_goals = db.Column(JSONB, nullable=False, default=list, server_default="[]")
+    current_products = db.Column(JSONB, nullable=False, default=list, server_default="[]")
 
     created_at = db.Column(db.DateTime(timezone=True), default=utcnow)
 
@@ -75,6 +109,12 @@ class User(db.Model):
             "birthdate": self.birthdate.isoformat() if self.birthdate else None,
             "gender": self.gender,
             "email_verified": self.email_verified,
+            "has_password": self.password_hash is not None,
+            "consent_accepted": self.consent_accepted,
+            "consent_at": self.consent_at.isoformat() if self.consent_at else None,
+            "skin_goals": self.skin_goals or [],
+            "current_products": self.current_products or [],
+            "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
 
@@ -137,10 +177,65 @@ def valid_password(password: str) -> bool:
 
 
 PASSWORD_MSG = "Password must be at least 8 characters and include a letter and a number"
+CONSENT_MSG = "You must accept the privacy policy to create an account"
+
+
+def parse_birthdate(raw):
+    """Returns (date, error_message)."""
+    try:
+        value = date.fromisoformat(raw)
+    except (ValueError, TypeError):
+        return None, "birthdate must be in YYYY-MM-DD format"
+    if value > date.today():
+        return None, "birthdate cannot be in the future"
+    if value.year < 1900:
+        return None, "birthdate is not valid"
+    return value, None
+
+
+def parse_gender(raw):
+    gender = (raw or "").strip() if isinstance(raw, str) else ""
+    if not gender:
+        return None, "Gender is required"
+    if len(gender) > 20:
+        return None, "gender is too long"
+    return gender, None
+
+
+def parse_string_list(raw, field):
+    """["Clear acne", " glow ", "clear acne"] -> ["Clear acne", "glow"]. Returns (list, error)."""
+    if raw is None:
+        return [], None
+    if not isinstance(raw, list) or not all(isinstance(x, str) for x in raw):
+        return None, f"{field} must be a list of strings"
+    out, seen = [], set()
+    for item in raw:
+        item = item.strip()
+        if not item:
+            continue
+        if len(item) > LIST_ITEM_MAX_LEN:
+            return None, f"each {field} item must be at most {LIST_ITEM_MAX_LEN} characters"
+        if item.lower() not in seen:
+            seen.add(item.lower())
+            out.append(item)
+    if len(out) > LIST_MAX_ITEMS:
+        return None, f"{field} can have at most {LIST_MAX_ITEMS} items"
+    return out, None
+
+
+def consent_given(data):
+    return data.get("accepted_privacy_policy") is True
+
+
+def dev_code_extra(code):
+    """{"dev_code": "123456"} only in testing mode (see DEV_SHOW_CODES), else {}."""
+    if code and DEV_SHOW_CODES and not os.getenv("SMTP_HOST"):
+        return {"dev_code": code}
+    return {}
 
 
 def issue_code(email: str, purpose: str):
-    """Create + email a new code. Returns seconds to wait if called too soon, else None."""
+    """Create + email a new code. Returns (seconds_to_wait, None) if called too soon, else (None, code)."""
     last = (
         EmailOtp.query.filter_by(email=email, purpose=purpose)
         .order_by(EmailOtp.created_at.desc())
@@ -149,7 +244,7 @@ def issue_code(email: str, purpose: str):
     if last:
         wait = OTP_RESEND_COOLDOWN - (utcnow() - last.created_at).total_seconds()
         if wait > 0:
-            return int(wait) + 1
+            return int(wait) + 1, None
 
     # kill any older unused codes
     EmailOtp.query.filter_by(email=email, purpose=purpose, used=False).update({"used": True})
@@ -164,7 +259,7 @@ def issue_code(email: str, purpose: str):
     db.session.commit()
 
     send_code(email, code, purpose)
-    return None
+    return None, code
 
 
 def check_code(email: str, purpose: str, code: str):
@@ -195,6 +290,13 @@ def read_email_and_code(data):
 
 # ---------------------------------------------------------------- routes
 
+@app.errorhandler(HTTPException)
+def json_http_error(exc):
+    """404 / 405 / ... as JSON instead of an HTML page."""
+    return jsonify({"detail": exc.description}), exc.code
+
+
+
 @app.get("/health")
 def health():
     return {"service": "auth", "status": "ok"}
@@ -208,11 +310,11 @@ def register():
     email = (data.get("email") or "").strip().lower()
     password = data.get("password") or ""
 
-    gender = data.get("gender")
-    birthdate_raw = data.get("birthdate")
-
     if not name:
         return error("Name is required", 400)
+
+    if len(name) > 100:
+        return error("Name is too long", 400)
 
     if not email:
         return error("Email is required", 400)
@@ -223,12 +325,18 @@ def register():
     if not valid_password(password):
         return error(PASSWORD_MSG, 400)
 
-    birthdate = None
-    if birthdate_raw:
-        try:
-            birthdate = date.fromisoformat(birthdate_raw)
-        except (ValueError, TypeError):
-            return error("birthdate must be in YYYY-MM-DD format", 400)
+    if not data.get("birthdate"):
+        return error("Birthdate is required", 400)
+    birthdate, err = parse_birthdate(data.get("birthdate"))
+    if err:
+        return error(err, 400)
+
+    gender, err = parse_gender(data.get("gender"))
+    if err:
+        return error(err, 400)
+
+    if not consent_given(data):
+        return error(CONSENT_MSG, 400, code="consent_required")
 
     pw_hash = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
 
@@ -242,6 +350,8 @@ def register():
         existing.password_hash = pw_hash
         existing.birthdate = birthdate
         existing.gender = gender
+        existing.consent_accepted = True
+        existing.consent_at = utcnow()
         user = existing
     else:
         user = User(
@@ -250,15 +360,17 @@ def register():
             password_hash=pw_hash,
             birthdate=birthdate,
             gender=gender,
+            consent_accepted=True,
+            consent_at=utcnow(),
         )
         db.session.add(user)
 
     db.session.commit()
 
     # send the verification code (if called again within 30s, the old code stays valid)
-    issue_code(email, "verify_email")
+    _, code = issue_code(email, "verify_email")
 
-    return jsonify(user.to_dict()), 201
+    return jsonify({**user.to_dict(), **dev_code_extra(code)}), 201
 
 
 @app.post("/auth/verify-email")
@@ -293,13 +405,14 @@ def resend_code():
     user = User.query.filter_by(email=email).first()
     already_verified = user is not None and user.email_verified and purpose == "verify_email"
 
+    code = None
     if user and not already_verified:
-        wait = issue_code(email, purpose)
+        wait, code = issue_code(email, purpose)
         if wait:
             return error(f"Please wait {wait}s before requesting a new code", 429, retry_after=wait)
 
     # same answer whether or not the email exists
-    return jsonify({"detail": "If the email exists, a code was sent"})
+    return jsonify({"detail": "If the email exists, a code was sent", **dev_code_extra(code)})
 
 
 @app.post("/auth/forgot-password")
@@ -310,12 +423,13 @@ def forgot_password():
     if not EMAIL_RE.match(email):
         return error("Invalid email address", 400)
 
+    code = None
     if User.query.filter_by(email=email).first():
-        wait = issue_code(email, "reset_password")
+        wait, code = issue_code(email, "reset_password")
         if wait:
             return error(f"Please wait {wait}s before requesting a new code", 429, retry_after=wait)
 
-    return jsonify({"detail": "If the email exists, a code was sent"})
+    return jsonify({"detail": "If the email exists, a code was sent", **dev_code_extra(code)})
 
 
 @app.post("/auth/verify-reset-code")
@@ -399,7 +513,9 @@ def login():
 def google_login():
     """Login OR auto-register with a Google ID token.
 
-    Request:  {"id_token": "..."}
+    Request:  {"id_token": "...", "accepted_privacy_policy": true}
+              (accepted_privacy_policy is required only the first time, when the account is created;
+               without it a new user gets 400 with code "consent_required")
     Response: {"access_token": "...", "token_type": "bearer", "is_new_user": true|false}
     """
     data = request.get_json(silent=True) or {}
@@ -430,12 +546,16 @@ def google_login():
     is_new_user = False
 
     if user is None:
+        if not consent_given(data):
+            return error(CONSENT_MSG, 400, code="consent_required")
         name = (info.get("name") or email.split("@")[0])[:100]
         user = User(
             name=name,
             email=email,
             password_hash=None,
             email_verified=True,
+            consent_accepted=True,
+            consent_at=utcnow(),
         )
         db.session.add(user)
         db.session.commit()
@@ -455,23 +575,148 @@ def google_login():
     })
 
 
+def current_user():
+    user_id = current_user_id()
+    if user_id is None:
+        return None
+    return db.session.get(User, user_id)
+
+
 @app.get("/auth/me")
 def me():
-    user_id = current_user_id()
-
-    if user_id is None:
-        return error("Not authenticated", 401)
-
-    user = db.session.get(User, user_id)
-
+    """Profile screen data."""
+    user = current_user()
     if user is None:
         return error("Not authenticated", 401)
-
     return jsonify(user.to_dict())
 
 
-with app.app_context():
-    db.create_all()  # DEV: creates missing tables (users, email_otps)
+@app.patch("/auth/me")
+def update_me():
+    """Edit profile. Send only the fields that changed:
+    {"name", "birthdate", "gender", "skin_goals": [...], "current_products": [...]}
+    The quick-questions screens use this same endpoint to save their answers.
+    """
+    user = current_user()
+    if user is None:
+        return error("Not authenticated", 401)
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not data:
+        return error("Nothing to update", 400)
+
+    allowed = {"name", "birthdate", "gender", "skin_goals", "current_products"}
+    unknown = sorted(set(data) - allowed)
+    if unknown:
+        return error(f"These fields cannot be changed here: {', '.join(unknown)}", 400)
+
+    # validate everything first, then apply (no half-saved profile)
+    changes = {}
+    if "name" in data:
+        name = (data["name"] or "").strip() if isinstance(data["name"], str) else ""
+        if not name:
+            return error("Name is required", 400)
+        if len(name) > 100:
+            return error("Name is too long", 400)
+        changes["name"] = name
+    if "birthdate" in data:
+        value, err = parse_birthdate(data["birthdate"])
+        if err:
+            return error(err, 400)
+        changes["birthdate"] = value
+    if "gender" in data:
+        value, err = parse_gender(data["gender"])
+        if err:
+            return error(err, 400)
+        changes["gender"] = value
+    for field in ("skin_goals", "current_products"):
+        if field in data:
+            value, err = parse_string_list(data[field], field)
+            if err:
+                return error(err, 400)
+            changes[field] = value
+
+    for field, value in changes.items():
+        setattr(user, field, value)
+    db.session.commit()
+
+    return jsonify({"detail": "Profile updated", "user": user.to_dict()})
+
+
+@app.post("/auth/change-password")
+def change_password():
+    """{"current_password": "...", "new_password": "..."}"""
+    user = current_user()
+    if user is None:
+        return error("Not authenticated", 401)
+    if user.password_hash is None:
+        return error("This account uses Google sign-in", 400)
+
+    data = request.get_json(silent=True) or {}
+    current = data.get("current_password") or ""
+    new_password = data.get("new_password") or ""
+
+    if not bcrypt.checkpw(current.encode(), user.password_hash.encode()):
+        return error("Current password is incorrect", 400)
+    if not valid_password(new_password):
+        return error(PASSWORD_MSG, 400)
+
+    user.password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt()).decode()
+    db.session.commit()
+    return jsonify({"detail": "Password updated"})
+
+
+def _delete_user_data_everywhere(auth_header):
+    """Asks every service to delete this user's data. Returns the services that failed."""
+    targets = {
+        "upload": f"{UPLOAD_SERVICE_URL}/analyses/me",        # photos (files too) + analyses
+        "product": f"{PRODUCT_SERVICE_URL}/products/favorites",  # favorites
+        "routine": f"{ROUTINE_SERVICE_URL}/routines/me",      # routines + steps + check-offs
+    }
+    failed = []
+    for name, url in targets.items():
+        try:
+            resp = requests.delete(url, headers={"Authorization": auth_header}, timeout=15)
+            if resp.status_code >= 300:
+                failed.append(name)
+        except requests.RequestException:
+            failed.append(name)
+    return failed
+
+
+@app.delete("/auth/me")
+def delete_me():
+    """Deletes the account and ALL its data in every service (GLW-31).
+
+    Password accounts must send {"password": "..."}; Google accounts send nothing.
+    If any service cannot delete the data, the account is kept (so the user can retry).
+    """
+    user = current_user()
+    if user is None:
+        return error("Not authenticated", 401)
+
+    if user.password_hash is not None:
+        password = (request.get_json(silent=True) or {}).get("password") or ""
+        if not bcrypt.checkpw(password.encode(), user.password_hash.encode()):
+            return error("Password is incorrect", 400, code="wrong_password")
+
+    failed = _delete_user_data_everywhere(request.headers["Authorization"])
+    if failed:
+        return error(
+            "Could not delete all your data, please try again",
+            502,
+            failed_services=failed,
+        )
+
+    EmailOtp.query.filter_by(email=user.email).delete()
+    db.session.delete(user)
+    db.session.commit()
+    return jsonify({"detail": "Account deleted"})
+
+
+if os.getenv("DB_AUTO_CREATE", "on").lower() == "on":  # set to off in production
+    with app.app_context():
+        db.create_all()  # DEV: creates missing tables (users, email_otps)
 
 
 if __name__ == "__main__":

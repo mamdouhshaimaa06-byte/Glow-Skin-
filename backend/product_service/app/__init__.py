@@ -11,6 +11,8 @@ def create_app():
 
     if not app.config["SQLALCHEMY_DATABASE_URI"]:
         raise RuntimeError("DATABASE_URL is missing. Create a .env file (see .env.example).")
+    if not app.config["JWT_SECRET"]:
+        raise RuntimeError("SECRET_KEY is missing. It must be the same value the auth service uses.")
 
     # يرجّع العربي كما هو بدل \u0627...
     app.json.ensure_ascii = False
@@ -20,6 +22,13 @@ def create_app():
 
     from .routes import bp
     app.register_blueprint(bp)
+
+    # الأخطاء بترجع JSON (مش صفحة HTML) عشان الـ Flutter يقدر يقراها
+    from werkzeug.exceptions import HTTPException
+
+    @app.errorhandler(HTTPException)
+    def json_http_error(exc):
+        return jsonify({"error": exc.name.lower(), "detail": exc.description}), exc.code
 
     @app.get("/health")
     def health():

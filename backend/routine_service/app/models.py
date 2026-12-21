@@ -10,7 +10,7 @@ class Routine(db.Model):
     __tablename__ = "routines"
 
     id = db.Column(db.BigInteger, primary_key=True)
-    user_id = db.Column(db.Text, nullable=False)          # من الـ Auth Service
+    user_id = db.Column(db.Integer, nullable=False)       # users.id من الـ Auth Service
     period = db.Column(db.Text, nullable=False)           # morning / evening
     skin_type = db.Column(db.Text)
     concerns = db.Column(ARRAY(db.Text), nullable=False, default=list)

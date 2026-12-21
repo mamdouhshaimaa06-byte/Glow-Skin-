@@ -1,9 +1,9 @@
-from datetime import datetime, timedelta
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from flask import Blueprint, current_app, jsonify, request
 
-from . import product_client
+from . import analysis_client, product_client
 from .auth import jwt_required
 from .generator import build_steps
 from .mapping import SKIN_TYPES, normalize_concerns, normalize_skin_type
@@ -20,8 +20,24 @@ STEP_LABELS = {
 }
 
 
+_CAIRO_FALLBACK = timezone(timedelta(hours=2), "UTC+02")
+
+
+def _app_tz():
+    """توقيت التطبيق. على Windows بايثون محتاج مكتبة tzdata عشان يعرف المناطق الزمنية؛
+    لو مش موجودة ما نوقعش الطلب، نستخدم UTC+2 ونكتب تحذير في اللوج."""
+    name = current_app.config["APP_TIMEZONE"]
+    try:
+        return ZoneInfo(name)
+    except ZoneInfoNotFoundError:
+        current_app.logger.warning(
+            "Time zone %r not found (run: pip install tzdata). Using UTC+2 instead.", name
+        )
+        return _CAIRO_FALLBACK
+
+
 def _today():
-    return datetime.now(ZoneInfo(current_app.config["APP_TIMEZONE"])).date()
+    return datetime.now(_app_tz()).date()
 
 
 def _done_step_ids(step_ids):
@@ -42,7 +58,11 @@ def _routine_payload(routine):
     if steps:
         try:
             ids = ",".join(str(s.product_id) for s in steps)
-            products = {p["id"]: p for p in product_client.fetch_products(ids=ids)}
+            params = {"ids": ids}
+            lang = request.args.get("lang") or request.headers.get("Accept-Language")
+            if lang:  # أسماء المنتجات بلغة التطبيق
+                params["lang"] = lang
+            products = {p["id"]: p for p in product_client.fetch_products(**params)}
         except product_client.ProductServiceError:
             products = {}  # نرجّع الروتين حتى لو Product Service واقعة
 
@@ -72,8 +92,20 @@ def _routine_payload(routine):
 @bp.post("/generate")
 @jwt_required
 def generate(user_id):
-    """Body: {"skinType": "Oily", "concerns": ["Acne", "Dark spots"]}"""
+    """من غير body (أو body فاضي): بياخد آخر تحليل محفوظ للمستخدم من Upload Service.
+    أو Body صريح: {"skinType": "Oily", "concerns": ["Acne", "Dark spots"]}"""
     data = request.get_json(silent=True) or {}
+
+    source = "request"
+    if not (data.get("skinType") or data.get("skin_type")):
+        try:
+            latest = analysis_client.latest_analysis(request.headers["Authorization"])
+        except analysis_client.AnalysisServiceError:
+            return jsonify({"error": "analysis service unavailable"}), 502
+        if latest is None:
+            return jsonify({"error": "no analysis yet, analyze a photo first", "code": "no_analysis"}), 404
+        data = {"skinType": latest.get("skinType"), "concerns": latest.get("concernNames") or []}
+        source = f"analysis:{latest.get('id')}"
 
     skin_type = normalize_skin_type(data.get("skinType") or data.get("skin_type"))
     if skin_type is None:
@@ -107,6 +139,7 @@ def generate(user_id):
     result = {p: _routine_payload(Routine.query.filter_by(user_id=user_id, period=p).first())
               for p in PERIODS}
     result["ignoredConcerns"] = ignored
+    result["source"] = source
     return jsonify(result), 201
 
 
@@ -169,6 +202,17 @@ def save_routine(user_id):
         r.is_saved = True
     db.session.commit()
     return jsonify({"saved": True})
+
+
+@bp.delete("/me")
+@jwt_required
+def delete_my_routines(user_id):
+    """بيمسح روتين المستخدم وخطواته وكل علامات الإنجاز (بيتنادى لما الأكونت يتمسح)."""
+    routines = Routine.query.filter_by(user_id=user_id).all()
+    for r in routines:
+        db.session.delete(r)   # الخطوات وعلامات الإنجاز بتتمسح معاه (CASCADE)
+    db.session.commit()
+    return jsonify({"deleted": len(routines)})
 
 
 # ---------- تاب التقدم ----------
