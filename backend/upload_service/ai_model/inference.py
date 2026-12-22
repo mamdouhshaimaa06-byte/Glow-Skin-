@@ -110,3 +110,30 @@ def predict_skin_concerns(image_path):
             return {"concerns": concerns}
 
     return {"concerns": []}
+    
+
+# ============ AI provider switch ============
+# AI_PROVIDER in backend/.env:
+#   huggingface (default) | local (ResNet50 .pth files on this machine) | mock (fixed result, for testing)
+AI_PROVIDER = os.getenv("AI_PROVIDER", "huggingface").strip().lower()
+log.warning("AI_PROVIDER=%s", AI_PROVIDER)
+
+if AI_PROVIDER == "local":
+    try:
+        from upload_service.ai_model.local_model import predict_skin_type, predict_skin_concerns
+    except ImportError:
+        from ai_model.local_model import predict_skin_type, predict_skin_concerns
+
+elif AI_PROVIDER == "mock":
+    import time
+
+    def predict_skin_type(image_path):
+        time.sleep(1)
+        return {"skin_type": "oily", "confidence": 0.82}
+
+    def predict_skin_concerns(image_path):
+        time.sleep(1)
+        return {"concerns": [
+            {"name": "acne", "confidence": 0.91},
+            {"name": "dark_spots", "confidence": 0.67},
+        ]}

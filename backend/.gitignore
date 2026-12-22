@@ -15,3 +15,4 @@ upload_service/uploads/
 # IDE
 .vscode/
 .idea/
+upload_service/ai_model/weights/

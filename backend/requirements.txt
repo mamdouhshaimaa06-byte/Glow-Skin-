@@ -13,3 +13,5 @@ numpy
 gradio_client
 google-auth
 requests
+torch
+torchvision
