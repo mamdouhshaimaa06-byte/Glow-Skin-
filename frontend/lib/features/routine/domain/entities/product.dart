@@ -57,6 +57,34 @@ class Product {
     this.ingredients = const [],
   });
 
+  // ============ 👇 Getter مضافة عشان product_details_page ============
+
+  /// نوع المنتج (serum / cream / cleanser) — مشتقة من category
+  String get productType {
+    final c = category?.toLowerCase();
+    if (c == null || c.isEmpty) return 'cleanser';
+    if (c.contains('serum')) return 'serum';
+    if (c.contains('cream') || c.contains('moistur')) return 'cream';
+    if (c.contains('cleanser') || c.contains('wash')) return 'cleanser';
+    return c;
+  }
+
+  /// label الخطوة (Cleanser / Treatment / Moisturizer / Protect)
+  String get stepLabel {
+    if (step != null && step!.isNotEmpty) return step!;
+    switch (productType) {
+      case 'serum':
+        return 'Treatment';
+      case 'cream':
+        return 'Moisturizer';
+      case 'cleanser':
+      default:
+        return 'Cleanser';
+    }
+  }
+
+  // ============ 👆 نهاية الـ getters ============
+
   factory Product.fromJson(Map<String, dynamic> json) {
     return Product(
       id: json['id'] ?? 0,

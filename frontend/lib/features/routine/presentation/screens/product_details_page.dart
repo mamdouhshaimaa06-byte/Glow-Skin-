@@ -2,18 +2,37 @@ import 'package:flutter/material.dart';
 import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
-import 'package:glow_skin/core/widgets/gradient_button.dart';
-import 'package:glow_skin/core/services/api_service.dart';
+import 'package:glow_skin/core/widgets/gradient_button.dart'; // 👈 ضفنا الزرار الموحد
+import 'package:glow_skin/features/onboarding/presentation/widgets/cleanser_bottle.dart';
+import 'package:glow_skin/features/onboarding/presentation/widgets/cream_jar.dart';
+import 'package:glow_skin/features/onboarding/presentation/widgets/serum_bottle.dart';
+import 'package:glow_skin/features/routine/presentation/widgets/product_l10n.dart';
 import '../../domain/entities/product.dart';
-import '../widgets/product_l10n.dart';
 
 class ProductDetailsPage extends StatefulWidget {
   final Product product;
+  final List<Product> similarProducts;
 
-  const ProductDetailsPage({super.key, required this.product});
+  const ProductDetailsPage({
+    super.key,
+    required this.product,
+    this.similarProducts = const [],
+  });
 
   @override
   State<ProductDetailsPage> createState() => _ProductDetailsPageState();
+}
+
+Widget _bottleFor(String type) {
+  switch (type) {
+    case 'serum':
+      return const SerumBottle();
+    case 'cream':
+      return const CreamJar();
+    case 'cleanser':
+    default:
+      return const CleanserBottle();
+  }
 }
 
 class _ProductDetailsPageState extends State<ProductDetailsPage>
@@ -22,9 +41,6 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
 
   bool _favorite = false;
   bool _scrolled = false;
-  bool _loadingIngredients = true;
-  List<Ingredient> _ingredients = [];
-  int _totalIngredients = 0;
   final ScrollController _scroll = ScrollController();
 
   late final AnimationController _float = AnimationController(
@@ -43,28 +59,6 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
       final scrolled = _scroll.offset > _scrolledAfter;
       if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
     });
-    _loadIngredients();
-  }
-
-  Future<void> _loadIngredients() async {
-    final result = await ApiService.getProductDetails(widget.product.id);
-    print('🔍 [ProductDetails] Result: $result'); // 👈 ضيفي ده
-    if (!mounted) return;
-    setState(() {
-      _loadingIngredients = false;
-      if (result['success']) {
-        final data = result['data'];
-        print(
-          '🔍 [ProductDetails] Ingredients: ${data['ingredients']}',
-        ); // 👈 ضيفي ده
-        _ingredients =
-            (data['ingredients'] as List?)
-                ?.map((i) => Ingredient.fromJson(i))
-                .toList() ??
-            [];
-        _totalIngredients = data['totalIngredients'] ?? 0;
-      }
-    });
   }
 
   @override
@@ -72,6 +66,19 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
     _scroll.dispose();
     _float.dispose();
     super.dispose();
+  }
+
+  void _openSimilar(Product p) {
+    final others = [
+      widget.product,
+      ...widget.similarProducts,
+    ].where((x) => x.id != p.id).toList();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductDetailsPage(product: p, similarProducts: others),
+      ),
+    );
   }
 
   @override
@@ -86,7 +93,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
           bottom: false,
           child: Column(
             children: [
-              // Header
+              // ───── 1. Header ─────
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                 child: Row(
@@ -127,6 +134,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                       onTap: () => setState(() => _favorite = !_favorite),
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (c, a) =>
+                            ScaleTransition(scale: a, child: c),
                         child: Icon(
                           _favorite ? Icons.favorite : Icons.favorite_border,
                           key: ValueKey(_favorite),
@@ -147,7 +156,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                     controller: _scroll,
                     child: Column(
                       children: [
-                        // Hero
+                        // ───── 2. Hero ─────
                         Padding(
                           padding: const EdgeInsets.only(top: 4, bottom: 26),
                           child: Container(
@@ -206,18 +215,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                                   child: SizedBox(
                                     width: 100,
                                     height: 160,
-                                    child:
-                                        product.imageUrl != null &&
-                                            product.imageUrl!.isNotEmpty
-                                        ? Image.asset(
-                                            product.imageUrl!,
-                                            fit: BoxFit.contain,
-                                          )
-                                        : const Icon(
-                                            Icons.image,
-                                            size: 60,
-                                            color: AppColors.brandPurple,
-                                          ),
+                                    child: _bottleFor(product.productType),
                                   ),
                                 ),
                               ],
@@ -225,7 +223,7 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                           ),
                         ),
 
-                        // White sheet
+                        // ───── 3. White sheet ─────
                         Container(
                           width: double.infinity,
                           constraints: BoxConstraints(
@@ -238,7 +236,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                             MediaQuery.of(context).padding.bottom + 28,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.productSheetBg,
+                            color: AppColors
+                                .productSheetBg, // 👈 اللون اللي رجعناه
                             borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(32),
                             ),
@@ -264,11 +263,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                                       duration: const Duration(
                                         milliseconds: 250,
                                       ),
+                                      curve: Curves.easeOut,
                                       alignment: _scrolled
                                           ? AlignmentDirectional.centerStart
                                           : AlignmentDirectional.center,
                                       child: Text(
-                                        product.step ?? '',
+                                        context.pStepLabel(
+                                          product.productType,
+                                          product.stepLabel,
+                                        ),
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w700,
@@ -282,12 +285,15 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                                       duration: const Duration(
                                         milliseconds: 250,
                                       ),
+                                      curve: Curves.easeOut,
                                       alignment: _scrolled
                                           ? AlignmentDirectional.centerStart
                                           : AlignmentDirectional.center,
                                       child: Text(
-                                        context.pProductName(product),
-                                        textAlign: TextAlign.center,
+                                        context.pName(
+                                          product.productType,
+                                          product.name,
+                                        ),
                                         style: const TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.w700,
@@ -295,39 +301,28 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(height: 8),
-                                    if (product.brand != null)
-                                      Text(
-                                        product.brand!,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          color: AppColors.labelPurple,
-                                        ),
-                                      ),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 22),
 
-                              // Ingredients card
+                              // ───── 4. Key ingredients card ─────
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,
                                 ),
                                 child: _IngredientsCard(
-                                  ingredients: _ingredients,
+                                  ingredients: product.ingredients,
                                   title: context.tr('key_ingredients'),
                                   viewAllText: context.tr(
                                     'view_all_ingredients',
                                   ),
-                                  totalIngredients: _totalIngredients,
-                                  isLoading: _loadingIngredients,
                                   onViewAll: () {},
                                 ),
                               ),
                               const SizedBox(height: 26),
 
-                              // Buy Now
+                              // ───── 5. Buy Now (باستخدام GradientButton) ─────
                               SizedBox(
                                 width: 224,
                                 child: GradientButton(
@@ -336,6 +331,52 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
                                   onPressed: () {},
                                 ),
                               ),
+
+                              // ───── 6. Similar products ─────
+                              ...[
+                                const SizedBox(height: 30),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    child: Text(
+                                      context.tr('similar_products'),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.titleDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                SizedBox(
+                                  height: 172,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    itemCount: widget.similarProducts.isEmpty
+                                        ? 3
+                                        : widget.similarProducts.length,
+                                    separatorBuilder: (_, __) =>
+                                        const SizedBox(width: 12),
+                                    itemBuilder: (_, i) {
+                                      if (widget.similarProducts.isEmpty) {
+                                        return const _SimilarPlaceholderCard();
+                                      }
+                                      final p = widget.similarProducts[i];
+                                      return _SimilarCard(
+                                        product: p,
+                                        onTap: () => _openSimilar(p),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -351,6 +392,8 @@ class _ProductDetailsPageState extends State<ProductDetailsPage>
     );
   }
 }
+
+// ... باقي الكلاسات _CircleButton, _IngredientsCard, _SimilarCard, _SimilarPlaceholderCard زي ما هي
 
 class _CircleButton extends StatelessWidget {
   const _CircleButton({
@@ -392,49 +435,20 @@ class _CircleButton extends StatelessWidget {
 }
 
 class _IngredientsCard extends StatelessWidget {
-  final List<Ingredient> ingredients;
-  final VoidCallback onViewAll;
-  final String title;
-  final String viewAllText;
-  final int totalIngredients;
-  final bool isLoading;
-
   const _IngredientsCard({
     required this.ingredients,
     required this.onViewAll,
     required this.title,
     required this.viewAllText,
-    required this.totalIngredients,
-    required this.isLoading,
   });
+
+  final List<Ingredient> ingredients;
+  final VoidCallback onViewAll;
+  final String title;
+  final String viewAllText;
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: const Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (ingredients.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Text(
-          context.tr('no_ingredients'),
-          style: const TextStyle(color: AppColors.labelPurple),
-        ),
-      );
-    }
-
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
       decoration: BoxDecoration(
@@ -488,8 +502,8 @@ class _IngredientsCard extends StatelessWidget {
                       children: [
                         Text(
                           context.pIngredient(
-                            ingredients[i].name,
-                            ingredients[i].nameEn,
+                            ingredients[i].name, // 👈 عربي
+                            ingredients[i].nameEn, // 👈 إنجليزي
                           ),
                           style: const TextStyle(
                             fontSize: 13.5,
@@ -497,16 +511,16 @@ class _IngredientsCard extends StatelessWidget {
                             color: AppColors.titleDark,
                           ),
                         ),
-                        if ((ingredients[i].benefit ??
-                                ingredients[i].benefitEn ??
-                                '')
-                            .isNotEmpty) ...[
+                        if ((ingredients[i].benefit ?? '').isNotEmpty ||
+                            (ingredients[i].benefitEn ?? '').isNotEmpty) ...[
                           const SizedBox(height: 2),
                           Text(
                             context.pIngredientDesc(
-                              ingredients[i].benefit ??
-                                  ingredients[i].benefitEn ??
-                                  '',
+                              // بنختار حسب اللغة: benefit أو benefitEn
+                              (context.pIngredient(
+                                ingredients[i].benefit ?? '',
+                                ingredients[i].benefitEn ?? '',
+                              )),
                             ),
                             style: const TextStyle(
                               fontSize: 11.5,
@@ -522,28 +536,153 @@ class _IngredientsCard extends StatelessWidget {
               ),
             ),
           ],
-          if (totalIngredients > ingredients.length) ...[
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: AppColors.mutedLilac.withValues(alpha: 0.3),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: AppColors.mutedLilac.withValues(alpha: 0.3),
+          ),
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: onViewAll,
+              child: Text(
+                viewAllText,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandPurple,
+                ),
+              ),
             ),
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton(
-                onPressed: onViewAll,
-                child: Text(
-                  '$viewAllText ($totalIngredients)',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SimilarCard extends StatelessWidget {
+  const _SimilarCard({required this.product, required this.onTap});
+
+  final Product product;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 128,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 78,
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.bgPurpleSoft, AppColors.bgPinkSoft],
+                    ),
+                  ),
+                  child: FittedBox(
+                    child: SizedBox(
+                      width: 100,
+                      height: 160,
+                      child: _bottleFor(product.productType),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.pName(product.productType, product.name),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12.5,
+                    height: 1.25,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.titleDark,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  context.pPrice(product.price),
+                  style: const TextStyle(
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.brandPurple,
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SimilarPlaceholderCard extends StatelessWidget {
+  const _SimilarPlaceholderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 128,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              height: 78,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.bgPurpleSoft, AppColors.bgPinkSoft],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              '[Product name]',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.25,
+                fontWeight: FontWeight.w700,
+                color: AppColors.titleDark,
+              ),
+            ),
+            const Spacer(),
+            const Text(
+              '\$—',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.brandPurple,
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

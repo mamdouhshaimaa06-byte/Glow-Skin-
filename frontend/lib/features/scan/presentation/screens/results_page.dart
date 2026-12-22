@@ -5,7 +5,7 @@ import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/services/api_service.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
-import 'package:glow_skin/core/widgets/gradient_button.dart'; // 👈 ضفنا الزرار الموحد
+import 'package:glow_skin/core/widgets/gradient_button.dart';
 import 'package:glow_skin/features/personalization/presentation/screens/questions_flow_screen.dart';
 import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
 import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
@@ -65,12 +65,14 @@ class ResultsPage extends StatelessWidget {
                 const SizedBox(height: 22),
                 _PhotoFrame(image: image),
                 const SizedBox(height: 20),
-                _SkinType(skinType: skinType),
+
+                // 👇 التعديل: بنمرر match كمان
+                _SkinType(skinType: skinType, match: skinMatch),
+
                 const SizedBox(height: 22),
-                ConcernsCard(concerns: concerns), // 👈 بنبعت الـ concerns
+                ConcernsCard(concerns: concerns),
                 const SizedBox(height: 24),
 
-                // 👇 استخدمنا الزرار الموحد من الـ Core
                 GradientButton(
                   label: context.tr('view_routine'),
                   onPressed:
@@ -80,7 +82,6 @@ class ResultsPage extends StatelessWidget {
                         if (!context.mounted) return;
 
                         if (hasSeen) {
-                          // 👈 المستخدم شاف الأسئلة قبل كده، نولّد الروتين على طول
                           final result = await ApiService.generateRoutine(
                             skinType: skinType,
                             concerns: concerns
@@ -108,7 +109,6 @@ class ResultsPage extends StatelessWidget {
                             );
                           }
                         } else {
-                          // 👈 أول مرة، نروح الأسئلة
                           Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -118,11 +118,9 @@ class ResultsPage extends StatelessWidget {
                                     .map((c) => c.name.toLowerCase())
                                     .toList(),
                                 onFinish: (answers) async {
-                                  // نحفظ إنه شاف الأسئلة
                                   await ApiService.setQuestionsSeen();
                                   if (!context.mounted) return;
 
-                                  // نولّد الروتين
                                   final result =
                                       await ApiService.generateRoutine(
                                         skinType: skinType,
@@ -208,13 +206,11 @@ class _TopRow extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.surface, // 👈
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.brandPurple.withValues(
-                        alpha: 0.15,
-                      ), // 👈
+                      color: AppColors.brandPurple.withValues(alpha: 0.15),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
@@ -223,7 +219,7 @@ class _TopRow extends StatelessWidget {
                 child: const Icon(
                   Icons.arrow_back_ios_new_rounded,
                   size: 16,
-                  color: AppColors.scanInk, // 👈
+                  color: AppColors.scanInk,
                 ),
               ),
             ),
@@ -233,7 +229,7 @@ class _TopRow extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppColors.scanInk, // 👈
+              color: AppColors.scanInk,
             ),
           ),
         ],
@@ -253,12 +249,12 @@ class _PhotoFrame extends StatelessWidget {
       height: 232,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.surface, // 👈
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.scanFrameBorder), // 👈
+        border: Border.all(color: AppColors.scanFrameBorder),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPurple.withValues(alpha: 0.25), // 👈
+            color: AppColors.brandPurple.withValues(alpha: 0.25),
             blurRadius: 28,
             offset: const Offset(0, 12),
           ),
@@ -287,19 +283,21 @@ class _PhotoPlaceholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: AppColors.scanPhotoPlaceholderBg, // 👈
+      color: AppColors.scanPhotoPlaceholderBg,
       child: Icon(
         Icons.person_outline,
         size: 64,
-        color: AppColors.scanPhotoPlaceholderIcon, // 👈
+        color: AppColors.scanPhotoPlaceholderIcon,
       ),
     );
   }
 }
 
 class _SkinType extends StatelessWidget {
-  const _SkinType({required this.skinType});
+  // 👇 التعديل: ضفنا match
+  const _SkinType({required this.skinType, required this.match});
   final String skinType;
+  final int match;
 
   String? _key(String s) {
     final v = s.toLowerCase();
@@ -323,7 +321,7 @@ class _SkinType extends StatelessWidget {
           style: const TextStyle(
             fontSize: 26,
             fontWeight: FontWeight.w700,
-            color: AppColors.scanInk, // 👈
+            color: AppColors.scanInk,
           ),
         ),
         const SizedBox(height: 8),
@@ -334,13 +332,13 @@ class _SkinType extends StatelessWidget {
               width: 24,
               height: 24,
               decoration: const BoxDecoration(
-                color: AppColors.scanChipBg, // 👈
+                color: AppColors.scanChipBg,
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.water_drop_outlined,
                 size: 15,
-                color: AppColors.scanRetakeColor, // 👈
+                color: AppColors.scanRetakeColor,
               ),
             ),
             const SizedBox(width: 8),
@@ -349,7 +347,24 @@ class _SkinType extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: AppColors.scanInk, // 👈
+                color: AppColors.scanInk,
+              ),
+            ),
+            // 👇 التعديل: نعرض الـ match chip جنب نوع البشرة
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.brandPurple.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '${context.digits(match)}%',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.brandPurple,
+                ),
               ),
             ),
           ],
