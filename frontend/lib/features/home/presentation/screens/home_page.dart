@@ -9,7 +9,8 @@ import 'package:glow_skin/core/widgets/app_background.dart'; // 👈 ضفنا ا
 import '../../data/photo_picker_service.dart';
 import '../../domain/entities/last_analysis.dart';
 import '../widgets/home_header.dart';
-import '../widgets/home_nav_bar.dart';
+import 'package:glow_skin/core/navigation/app_routes.dart';
+import 'package:glow_skin/core/navigation/main_shell.dart';
 import '../widgets/last_analysis_card.dart';
 import '../widgets/routine_wide_card.dart';
 import '../widgets/scan_card.dart';
@@ -38,7 +39,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _picker = PhotoPickerService();
   bool _busy = false;
-  int _tab = 0;
 
   String _t(String key) =>
       AppStrings.get(key, context.read<LocaleProvider>().languageCode);
@@ -185,27 +185,6 @@ class _HomePageState extends State<HomePage> {
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent, // 👈 شفاف
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
-            child: HomeNavBar(
-              currentIndex: _tab,
-              onTap: (i) {
-                if (i == 1) {
-                  Navigator.pushNamed(context, '/routine');
-                } else if (i == 2) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(_t('progress_soon'))));
-                } else if (i == 3) {
-                  Navigator.pushNamed(context, '/profile');
-                } else if (i == 0) {
-                  setState(() => _tab = i);
-                }
-              },
-            ),
-          ),
-        ),
         body: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
@@ -266,7 +245,7 @@ class _HomePageState extends State<HomePage> {
                     if (!isRtl) ...[
                       const Spacer(),
                       GestureDetector(
-                        onTap: () => Navigator.pushNamed(context, '/routine'),
+                        onTap: () => MainShell.goTo(context, MainTab.routine),
                         child: Text(
                           _t('open'),
                           style: const TextStyle(
@@ -289,7 +268,7 @@ class _HomePageState extends State<HomePage> {
                     icon: Icons.wb_sunny_outlined,
                     iconBg: AppColors.routineMorningIconBg,
                     iconColor: AppColors.routineMorningIconColor,
-                    onTap: () => Navigator.pushNamed(context, '/routine'),
+                    onTap: () => MainShell.goTo(context, MainTab.routine),
                   ),
                   const SizedBox(height: 10),
                   RoutineWideCard(
@@ -300,7 +279,7 @@ class _HomePageState extends State<HomePage> {
                     icon: Icons.dark_mode_outlined,
                     iconBg: AppColors.routineEveningIconBg,
                     iconColor: AppColors.routineEveningIconColor,
-                    onTap: () => Navigator.pushNamed(context, '/routine'),
+                    onTap: () => MainShell.goTo(context, MainTab.routine),
                   ),
                 ] else
                   Row(

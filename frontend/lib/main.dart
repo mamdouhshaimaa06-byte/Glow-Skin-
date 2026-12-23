@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:glow_skin/core/constants/app_theme.dart';
 import 'package:glow_skin/core/localization/app_strings.dart';
 import 'package:glow_skin/core/services/api_service.dart';
-import 'package:glow_skin/features/home/presentation/screens/home_page.dart';
+import 'package:glow_skin/core/navigation/app_routes.dart';
+import 'package:glow_skin/core/navigation/main_shell.dart';
 import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page.dart';
 import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page_two.dart';
-import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
 import 'features/onboarding/presentation/screens/onboarding_page_three.dart';
 import 'features/splash/presentation/screens/splash_screen.dart';
 import 'features/auth/presentation/screens/register_page.dart';
 import 'features/auth/presentation/screens/login_page.dart';
-import 'package:glow_skin/features/profile/presentation/screens/profile_page.dart';
 import 'features/auth/presentation/screens/forget_page.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -74,9 +73,12 @@ class GlowSkinApp extends StatelessWidget {
             '/onboarding3': (context) => const OnboardingPageThree(),
             '/register': (context) => const RegisterPage(),
             '/login': (context) => const LoginPage(),
-            '/home': (context) => const HomePage(),
-            '/routine': (context) => const RoutinePage(),
-            '/profile': (context) => const ProfilePage(),
+            // الـ shell بالـ 4 tabs. رقم الـ tab (اختياري) بييجي في arguments
+            AppRoutes.home: (context) => MainShell(
+              initialTab:
+                  (ModalRoute.of(context)?.settings.arguments as int?) ??
+                  MainTab.home,
+            ),
             '/forgot-password': (context) => const ForgotPasswordPage(),
             '/privacy-policy': (context) => const PrivacyPolicyPage(),
           },

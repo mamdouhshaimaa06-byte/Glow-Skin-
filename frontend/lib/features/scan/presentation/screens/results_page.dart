@@ -7,7 +7,7 @@ import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
 import 'package:glow_skin/core/widgets/gradient_button.dart';
 import 'package:glow_skin/features/personalization/presentation/screens/questions_flow_screen.dart';
-import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
+import 'package:glow_skin/core/navigation/app_routes.dart';
 import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
 import 'package:glow_skin/features/scan/presentation/widgets/concerns_card.dart';
 
@@ -60,7 +60,7 @@ class ResultsPage extends StatelessWidget {
                 ],
                 _TopRow(
                   onBack: () =>
-                      Navigator.pushReplacementNamed(context, '/home'),
+                      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false),
                 ),
                 const SizedBox(height: 22),
                 _PhotoFrame(image: image),
@@ -91,11 +91,11 @@ class ResultsPage extends StatelessWidget {
                           if (!context.mounted) return;
 
                           if (result['success']) {
-                            Navigator.push(
+                            Navigator.pushNamedAndRemoveUntil(
                               context,
-                              MaterialPageRoute(
-                                builder: (_) => const RoutinePage(),
-                              ),
+                              AppRoutes.home,
+                              (route) => false,
+                              arguments: MainTab.routine,
                             );
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
@@ -131,11 +131,11 @@ class ResultsPage extends StatelessWidget {
                                   if (!context.mounted) return;
 
                                   if (result['success']) {
-                                    Navigator.pushReplacement(
+                                    Navigator.pushNamedAndRemoveUntil(
                                       context,
-                                      MaterialPageRoute(
-                                        builder: (_) => const RoutinePage(),
-                                      ),
+                                      AppRoutes.home,
+                                      (route) => false,
+                                      arguments: MainTab.routine,
                                     );
                                   }
                                 },
@@ -150,7 +150,7 @@ class ResultsPage extends StatelessWidget {
                 GestureDetector(
                   onTap:
                       onRetake ??
-                      () => Navigator.pushReplacementNamed(context, '/home'),
+                      () => Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false),
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

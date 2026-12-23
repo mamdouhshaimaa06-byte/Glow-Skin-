@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:glow_skin/core/navigation/app_routes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:glow_skin/core/constants/app_colors.dart';
 import 'package:glow_skin/core/services/api_service.dart';
@@ -7,7 +8,6 @@ import 'package:glow_skin/core/localization/locale_provider.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:provider/provider.dart';
 import '../../domain/entities/user_profile.dart';
-import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -55,7 +55,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _logout() async {
     await ApiService.logout();
     if (!mounted) return;
-    Navigator.pushReplacementNamed(context, '/login');
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
   }
 
   @override
@@ -70,18 +70,6 @@ class _ProfilePageState extends State<ProfilePage> {
     return AppBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
-            child: HomeNavBar(
-              currentIndex: 3,
-              onTap: (i) {
-                if (i == 0) Navigator.pushReplacementNamed(context, '/home');
-                if (i == 1) Navigator.pushNamed(context, '/routine');
-              },
-            ),
-          ),
-        ),
         body: _loading
             ? const Center(
                 child: CircularProgressIndicator(color: AppColors.brandPurple),

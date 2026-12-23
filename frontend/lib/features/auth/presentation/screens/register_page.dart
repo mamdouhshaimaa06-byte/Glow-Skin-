@@ -91,8 +91,7 @@ class _RegisterPageState extends State<RegisterPage> {
     if (!mounted || result['cancelled'] == true) return;
 
     if (result['success'] == true) {
-      final isNew = result['is_new_user'] == true;
-      Navigator.pushReplacementNamed(context, isNew ? '/questions' : '/home');
+      Navigator.pushReplacementNamed(context, '/home');
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

@@ -153,7 +153,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
           ),
         );
         // الباك بيرجع access_token، فمحتاجين نحفظه ونروح للـ questions
-        Navigator.pushReplacementNamed(context, '/questions');
+        Navigator.pushReplacementNamed(context, '/home');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

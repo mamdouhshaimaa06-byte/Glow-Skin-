@@ -5,7 +5,6 @@ import 'package:glow_skin/core/localization/locale_provider.dart';
 import 'package:glow_skin/core/widgets/app_background.dart';
 import 'package:glow_skin/core/widgets/app_logo.dart';
 import 'package:glow_skin/core/widgets/gradient_button.dart';
-import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
 import 'package:glow_skin/features/routine/presentation/screens/product_details_page.dart';
 import 'package:provider/provider.dart';
 import '../controllers/routine_controller.dart';
@@ -126,29 +125,6 @@ class _RoutineViewState extends State<_RoutineView> {
                   },
                 ),
               ],
-            ),
-          ),
-        ),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
-            child: HomeNavBar(
-              currentIndex: 1,
-              onTap: (i) {
-                if (i == 0) {
-                  Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    '/home',
-                    (route) => false,
-                  );
-                } else if (i == 2) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(_t('progress_soon'))));
-                } else if (i == 3) {
-                  Navigator.pushNamed(context, '/profile');
-                }
-              },
             ),
           ),
         ),
