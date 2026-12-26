@@ -22,12 +22,12 @@ try:
     from upload_service.quality import check_image_quality
     from upload_service.ai_model.inference import predict_skin_type, predict_skin_concerns
     from upload_service.analyses import init_analyses
-    from upload_service.scoring import compute_skin_score, detected_concerns, to_jsonable
+    from upload_service.scoring import compute_skin_score, detected_concerns, to_jsonable, top_concerns
 except ImportError:
     from quality import check_image_quality
     from ai_model.inference import predict_skin_type, predict_skin_concerns
     from analyses import init_analyses
-    from scoring import compute_skin_score, detected_concerns, to_jsonable
+    from scoring import compute_skin_score, detected_concerns, to_jsonable, top_concerns
 
 load_dotenv()
 
@@ -251,7 +251,9 @@ def analyze():
             concerns = []
 
     # keep only the detected problems, each with its severity (Mild / Moderate / High)
-    concerns = detected_concerns(to_jsonable(concerns))
+    raw_concerns = to_jsonable(concerns)
+    top = top_concerns(raw_concerns)  # result page shows the top 3
+    concerns = detected_concerns(raw_concerns)
     skin_score = compute_skin_score(concerns)
 
     photo = Photo(
@@ -283,6 +285,7 @@ def analyze():
         "skin_type": prediction["skin_type"],
         "confidence": prediction["confidence"],
         "concerns": concerns,
+        "top_concerns": top,
         "skin_score": skin_score,
         "created_at": analysis.created_at.isoformat() if analysis.created_at else None,
     }), 201

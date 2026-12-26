@@ -1,25 +1,36 @@
 import 'package:flutter/material.dart';
-import 'package:glow_skin/core/constants/app_theme.dart';
-import 'package:glow_skin/core/localization/app_strings.dart';
-import 'package:glow_skin/core/services/api_service.dart';
-import 'package:glow_skin/core/navigation/app_routes.dart';
-import 'package:glow_skin/core/navigation/main_shell.dart';
-import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page.dart';
-import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page_two.dart';
-import 'features/onboarding/presentation/screens/onboarding_page_three.dart';
-import 'features/splash/presentation/screens/splash_screen.dart';
-import 'features/auth/presentation/screens/register_page.dart';
-import 'features/auth/presentation/screens/login_page.dart';
-import 'features/auth/presentation/screens/forget_page.dart';
+import 'package:glow_skin/shared/theme/app_theme.dart';
+import 'package:glow_skin/shared/localization/app_strings.dart';
+import 'package:glow_skin/app/app_router.dart';
+import 'package:glow_skin/shared/navigation/app_routes.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
-import 'core/localization/locale_provider.dart';
-import 'features/auth/presentation/screens/privacy_policy_page.dart';
+import 'package:glow_skin/shared/localization/locale_provider.dart';
+import 'package:glow_skin/shared/network/api_client.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final localeProvider = LocaleProvider();
   await localeProvider.loadLocale();
+
+  // ApiClient: لغة كل طلب + لو جه 401 (الجلسة انتهت) نرجع Login برسالة (SEC)
+  ApiClient.currentLanguage = () => localeProvider.languageCode;
+  ApiClient.onUnauthorized = () {
+    final ar = localeProvider.languageCode == 'ar';
+    AppRoutes.navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (route) => false,
+    );
+    AppRoutes.messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        content: Text(
+          ar
+              ? 'انتهت الجلسة، سجّلي دخول تاني'
+              : 'Your session ended, please log in again',
+        ),
+      ),
+    );
+  };
 
   runApp(
     ChangeNotifierProvider.value(
@@ -37,51 +48,22 @@ class GlowSkinApp extends StatelessWidget {
     return Consumer<LocaleProvider>(
       builder: (context, localeProvider, child) {
         return MaterialApp(
-          title: 'GlowSkin',
+          title: 'Glowy Skin',
+          navigatorKey: AppRoutes.navigatorKey,
+          scaffoldMessengerKey: AppRoutes.messengerKey,
           theme: AppTheme.forLang(localeProvider.languageCode),
           debugShowCheckedModeBanner: false,
           locale: localeProvider.locale,
           supportedLocales: const [Locale('ar'), Locale('en')],
           localizationsDelegates: const [
-            AppStrings.delegate, // ← ضيفي السطر ده
+            AppStrings.delegate,
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
 
-          initialRoute: '/',
-          routes: {
-            '/': (context) => SplashScreen(
-              onFinished: () async {
-                // 👇 اللوجيك بتاعك (اللي كان في الـ Splash القديم)
-                final seenOnboarding = await ApiService.hasSeenOnboarding();
-                final loggedIn = await ApiService.isLoggedIn();
-
-                if (!context.mounted) return;
-
-                if (!seenOnboarding) {
-                  Navigator.pushReplacementNamed(context, '/onboarding');
-                } else if (loggedIn) {
-                  Navigator.pushReplacementNamed(context, '/home');
-                } else {
-                  Navigator.pushReplacementNamed(context, '/login');
-                }
-              },
-            ),
-            '/onboarding': (context) => const ScanPage(),
-            '/onboarding2': (context) => const OnboardingPageTwo(),
-            '/onboarding3': (context) => const OnboardingPageThree(),
-            '/register': (context) => const RegisterPage(),
-            '/login': (context) => const LoginPage(),
-            // الـ shell بالـ 4 tabs. رقم الـ tab (اختياري) بييجي في arguments
-            AppRoutes.home: (context) => MainShell(
-              initialTab:
-                  (ModalRoute.of(context)?.settings.arguments as int?) ??
-                  MainTab.home,
-            ),
-            '/forgot-password': (context) => const ForgotPasswordPage(),
-            '/privacy-policy': (context) => const PrivacyPolicyPage(),
-          },
+          initialRoute: AppRouter.initialRoute,
+          routes: AppRouter.routes,
         );
       },
     );

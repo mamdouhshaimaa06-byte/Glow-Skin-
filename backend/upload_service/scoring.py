@@ -140,6 +140,39 @@ def detected_concerns(concerns):
     return out
 
 
+TOP_CONCERNS = 3   # عدد المشاكل اللي بتظهر في صفحة النتيجة
+
+
+def top_concerns(concerns, n=TOP_CONCERNS):
+    """أعلى n مشاكل حسب الـ confidence، للعرض في صفحة النتيجة بس.
+
+    مختلفة عن detected_concerns: مش بتشيل اللي تحت MIN_CONFIDENCE، عشان موديل
+    الـ concerns بيستخدم softmax ونادرًا ما أكتر من مشكلة واحدة بتعدّي 0.5.
+    اللي تحت الحد بتاخد severity = Mild و detected = False.
+    الـ score والروتين بيستخدموا detected_concerns بس (مفيش تغيير فيهم).
+    """
+    out = []
+    for item in concerns or []:
+        key = concern_name(item)
+        if not key or not isinstance(item, dict):
+            continue
+        conf = item.get("confidence")
+        conf = _unit(conf) if isinstance(conf, (int, float)) else 0.0
+        detected = _passes_confidence_filter(item)
+        sev = _severity_from_confidence(conf) if detected else "Mild"
+        sev = sev or "Mild"
+        out.append({
+            "name": str(next((item[k] for k in NAME_KEYS if item.get(k)), key)),
+            "key": key,
+            "confidence": round(conf, 4),
+            "severity": sev,
+            "level": SEVERITY_LEVEL[sev],
+            "detected": detected,
+        })
+    out.sort(key=lambda c: -c["confidence"])
+    return out[:n]
+
+
 def compute_skin_score(concerns):
     total = 0.0
     for item in concerns or []:

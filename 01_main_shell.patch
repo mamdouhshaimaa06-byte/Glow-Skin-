@@ -1,0 +1,458 @@
+From 2cd2e740727226d9f3b8868f088bf70a45d3e77c Mon Sep 17 00:00:00 2001
+From: Claude <c@l>
+Date: Wed, 23 Dec 2026 11:24:25 +0200
+Subject: [PATCH] Navigation: shared MainShell (4 tabs) + AppRoutes; remove
+ SkinScan->Routine dependency; fix missing /questions route
+
+---
+ frontend/lib/core/navigation/app_routes.dart  | 30 +++++++
+ frontend/lib/core/navigation/main_shell.dart  | 85 +++++++++++++++++++
+ .../auth/presentation/screens/login_page.dart |  3 +-
+ .../presentation/screens/register_page.dart   |  3 +-
+ .../screens/verify_code_page.dart             |  2 +-
+ .../home/presentation/screens/home_page.dart  | 31 ++-----
+ .../presentation/screens/profile_page.dart    | 16 +---
+ .../presentation/screens/routine_page.dart    | 24 ------
+ .../presentation/screens/results_page.dart    | 22 ++---
+ frontend/lib/main.dart                        | 14 +--
+ 10 files changed, 144 insertions(+), 86 deletions(-)
+ create mode 100644 frontend/lib/core/navigation/app_routes.dart
+ create mode 100644 frontend/lib/core/navigation/main_shell.dart
+
+diff --git a/frontend/lib/core/navigation/app_routes.dart b/frontend/lib/core/navigation/app_routes.dart
+new file mode 100644
+index 0000000..a0ef748
+--- /dev/null
++++ b/frontend/lib/core/navigation/app_routes.dart
+@@ -0,0 +1,30 @@
++/// كل أسماء الشاشات في مكان واحد (AppRouter).
++/// أي شاشة بتروح لشاشة تانية بالاسم ده بس، من غير ما تعمل import ليها،
++/// وده بيمنع إن الـ modules تعتمد على بعض (no cycles - Uses diagram).
++class AppRoutes {
++  AppRoutes._();
++
++  static const splash = '/';
++  static const onboarding = '/onboarding';
++  static const onboarding2 = '/onboarding2';
++  static const onboarding3 = '/onboarding3';
++  static const register = '/register';
++  static const login = '/login';
++  static const forgotPassword = '/forgot-password';
++  static const privacyPolicy = '/privacy-policy';
++
++  /// الـ shell اللي فيه الـ 4 tabs. ممكن تبعتي رقم الـ tab في arguments:
++  /// Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (r) => false,
++  ///     arguments: MainTab.routine);
++  static const home = '/home';
++}
++
++/// ترتيب الـ tabs في الـ bottom nav (نفس ترتيب HomeNavBar).
++class MainTab {
++  MainTab._();
++
++  static const home = 0;
++  static const routine = 1;
++  static const progress = 2;
++  static const profile = 3;
++}
+diff --git a/frontend/lib/core/navigation/main_shell.dart b/frontend/lib/core/navigation/main_shell.dart
+new file mode 100644
+index 0000000..e00c2ca
+--- /dev/null
++++ b/frontend/lib/core/navigation/main_shell.dart
+@@ -0,0 +1,85 @@
++import 'package:flutter/material.dart';
++import 'package:glow_skin/core/localization/app_strings.dart';
++import 'package:glow_skin/core/widgets/app_background.dart';
++import 'package:glow_skin/features/home/presentation/screens/home_page.dart';
++import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
++import 'package:glow_skin/features/profile/presentation/screens/profile_page.dart';
++import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
++
++import 'app_routes.dart';
++
++/// الـ Shell المشترك: الـ bottom nav مرة واحدة + الـ 4 tabs.
++///
++/// - كل tab بتفضل محفوظة (IndexedStack)، فالرجوع ليها فوري ومن غير request جديد.
++/// - كل tab بتتبني أول مرة تتفتح بس (lazy)، فالتطبيق ما بيطلبش الروتين والبروفايل
++///   من السيرفر وقت ما يفتح (PERF: Reduce demand).
++class MainShell extends StatefulWidget {
++  const MainShell({super.key, this.initialTab = MainTab.home});
++
++  final int initialTab;
++
++  /// تغيير الـ tab من جوه أي شاشة في الـ shell (بدل ما تعمل push لصفحة جديدة).
++  static void goTo(BuildContext context, int tab) =>
++      context.findAncestorStateOfType<_MainShellState>()?._onTap(tab);
++
++  @override
++  State<MainShell> createState() => _MainShellState();
++}
++
++class _MainShellState extends State<MainShell> {
++  late int _tab = widget.initialTab;
++  late final Set<int> _opened = {widget.initialTab};
++
++  Widget _buildTab(int i) {
++    switch (i) {
++      case MainTab.home:
++        return const HomePage();
++      case MainTab.routine:
++        return const RoutinePage();
++      case MainTab.progress:
++        return const _ProgressPlaceholder(); // TODO: ProgressPage (SD-09)
++      case MainTab.profile:
++        return const ProfilePage();
++      default:
++        return const SizedBox.shrink();
++    }
++  }
++
++  void _onTap(int i) {
++    setState(() {
++      _tab = i;
++      _opened.add(i);
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return AppBackground(
++      child: Scaffold(
++        backgroundColor: Colors.transparent,
++        body: IndexedStack(
++          index: _tab,
++          children: [
++            for (var i = 0; i < 4; i++)
++              _opened.contains(i) ? _buildTab(i) : const SizedBox.shrink(),
++          ],
++        ),
++        bottomNavigationBar: SafeArea(
++          child: Padding(
++            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
++            child: HomeNavBar(currentIndex: _tab, onTap: _onTap),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++class _ProgressPlaceholder extends StatelessWidget {
++  const _ProgressPlaceholder();
++
++  @override
++  Widget build(BuildContext context) {
++    return Center(child: Text(context.tr('progress_soon')));
++  }
++}
+diff --git a/frontend/lib/features/auth/presentation/screens/login_page.dart b/frontend/lib/features/auth/presentation/screens/login_page.dart
+index 820f4d2..bf9bc9c 100644
+--- a/frontend/lib/features/auth/presentation/screens/login_page.dart
++++ b/frontend/lib/features/auth/presentation/screens/login_page.dart
+@@ -90,8 +90,7 @@ class _LoginPageState extends State<LoginPage> {
+     if (!mounted || result['cancelled'] == true) return;
+ 
+     if (result['success'] == true) {
+-      final isNew = result['is_new_user'] == true;
+-      Navigator.pushReplacementNamed(context, isNew ? '/questions' : '/home');
++      Navigator.pushReplacementNamed(context, '/home');
+     } else {
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+diff --git a/frontend/lib/features/auth/presentation/screens/register_page.dart b/frontend/lib/features/auth/presentation/screens/register_page.dart
+index 48c93ea..d9d470b 100644
+--- a/frontend/lib/features/auth/presentation/screens/register_page.dart
++++ b/frontend/lib/features/auth/presentation/screens/register_page.dart
+@@ -91,8 +91,7 @@ class _RegisterPageState extends State<RegisterPage> {
+     if (!mounted || result['cancelled'] == true) return;
+ 
+     if (result['success'] == true) {
+-      final isNew = result['is_new_user'] == true;
+-      Navigator.pushReplacementNamed(context, isNew ? '/questions' : '/home');
++      Navigator.pushReplacementNamed(context, '/home');
+     } else {
+       ScaffoldMessenger.of(context).showSnackBar(
+         SnackBar(
+diff --git a/frontend/lib/features/auth/presentation/screens/verify_code_page.dart b/frontend/lib/features/auth/presentation/screens/verify_code_page.dart
+index 4ce2839..9979960 100644
+--- a/frontend/lib/features/auth/presentation/screens/verify_code_page.dart
++++ b/frontend/lib/features/auth/presentation/screens/verify_code_page.dart
+@@ -153,7 +153,7 @@ class _VerifyCodePageState extends State<VerifyCodePage> {
+           ),
+         );
+         // الباك بيرجع access_token، فمحتاجين نحفظه ونروح للـ questions
+-        Navigator.pushReplacementNamed(context, '/questions');
++        Navigator.pushReplacementNamed(context, '/home');
+       } else {
+         ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(
+diff --git a/frontend/lib/features/home/presentation/screens/home_page.dart b/frontend/lib/features/home/presentation/screens/home_page.dart
+index 6f8c85f..ca527ab 100644
+--- a/frontend/lib/features/home/presentation/screens/home_page.dart
++++ b/frontend/lib/features/home/presentation/screens/home_page.dart
+@@ -9,7 +9,8 @@ import 'package:glow_skin/core/widgets/app_background.dart'; // 👈 ضفنا ا
+ import '../../data/photo_picker_service.dart';
+ import '../../domain/entities/last_analysis.dart';
+ import '../widgets/home_header.dart';
+-import '../widgets/home_nav_bar.dart';
++import 'package:glow_skin/core/navigation/app_routes.dart';
++import 'package:glow_skin/core/navigation/main_shell.dart';
+ import '../widgets/last_analysis_card.dart';
+ import '../widgets/routine_wide_card.dart';
+ import '../widgets/scan_card.dart';
+@@ -38,7 +39,6 @@ class HomePage extends StatefulWidget {
+ class _HomePageState extends State<HomePage> {
+   final _picker = PhotoPickerService();
+   bool _busy = false;
+-  int _tab = 0;
+ 
+   String _t(String key) =>
+       AppStrings.get(key, context.read<LocaleProvider>().languageCode);
+@@ -185,27 +185,6 @@ class _HomePageState extends State<HomePage> {
+     return AppBackground(
+       child: Scaffold(
+         backgroundColor: Colors.transparent, // 👈 شفاف
+-        bottomNavigationBar: SafeArea(
+-          child: Padding(
+-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
+-            child: HomeNavBar(
+-              currentIndex: _tab,
+-              onTap: (i) {
+-                if (i == 1) {
+-                  Navigator.pushNamed(context, '/routine');
+-                } else if (i == 2) {
+-                  ScaffoldMessenger.of(
+-                    context,
+-                  ).showSnackBar(SnackBar(content: Text(_t('progress_soon'))));
+-                } else if (i == 3) {
+-                  Navigator.pushNamed(context, '/profile');
+-                } else if (i == 0) {
+-                  setState(() => _tab = i);
+-                }
+-              },
+-            ),
+-          ),
+-        ),
+         body: SafeArea(
+           child: SingleChildScrollView(
+             padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+@@ -266,7 +245,7 @@ class _HomePageState extends State<HomePage> {
+                     if (!isRtl) ...[
+                       const Spacer(),
+                       GestureDetector(
+-                        onTap: () => Navigator.pushNamed(context, '/routine'),
++                        onTap: () => MainShell.goTo(context, MainTab.routine),
+                         child: Text(
+                           _t('open'),
+                           style: const TextStyle(
+@@ -289,7 +268,7 @@ class _HomePageState extends State<HomePage> {
+                     icon: Icons.wb_sunny_outlined,
+                     iconBg: AppColors.routineMorningIconBg,
+                     iconColor: AppColors.routineMorningIconColor,
+-                    onTap: () => Navigator.pushNamed(context, '/routine'),
++                    onTap: () => MainShell.goTo(context, MainTab.routine),
+                   ),
+                   const SizedBox(height: 10),
+                   RoutineWideCard(
+@@ -300,7 +279,7 @@ class _HomePageState extends State<HomePage> {
+                     icon: Icons.dark_mode_outlined,
+                     iconBg: AppColors.routineEveningIconBg,
+                     iconColor: AppColors.routineEveningIconColor,
+-                    onTap: () => Navigator.pushNamed(context, '/routine'),
++                    onTap: () => MainShell.goTo(context, MainTab.routine),
+                   ),
+                 ] else
+                   Row(
+diff --git a/frontend/lib/features/profile/presentation/screens/profile_page.dart b/frontend/lib/features/profile/presentation/screens/profile_page.dart
+index c46ca83..ed8552e 100644
+--- a/frontend/lib/features/profile/presentation/screens/profile_page.dart
++++ b/frontend/lib/features/profile/presentation/screens/profile_page.dart
+@@ -1,4 +1,5 @@
+ import 'package:flutter/material.dart';
++import 'package:glow_skin/core/navigation/app_routes.dart';
+ import 'package:shared_preferences/shared_preferences.dart';
+ import 'package:glow_skin/core/constants/app_colors.dart';
+ import 'package:glow_skin/core/services/api_service.dart';
+@@ -7,7 +8,6 @@ import 'package:glow_skin/core/localization/locale_provider.dart';
+ import 'package:glow_skin/core/widgets/app_background.dart';
+ import 'package:provider/provider.dart';
+ import '../../domain/entities/user_profile.dart';
+-import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
+ 
+ class ProfilePage extends StatefulWidget {
+   const ProfilePage({super.key});
+@@ -55,7 +55,7 @@ class _ProfilePageState extends State<ProfilePage> {
+   Future<void> _logout() async {
+     await ApiService.logout();
+     if (!mounted) return;
+-    Navigator.pushReplacementNamed(context, '/login');
++    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
+   }
+ 
+   @override
+@@ -70,18 +70,6 @@ class _ProfilePageState extends State<ProfilePage> {
+     return AppBackground(
+       child: Scaffold(
+         backgroundColor: Colors.transparent,
+-        bottomNavigationBar: SafeArea(
+-          child: Padding(
+-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
+-            child: HomeNavBar(
+-              currentIndex: 3,
+-              onTap: (i) {
+-                if (i == 0) Navigator.pushReplacementNamed(context, '/home');
+-                if (i == 1) Navigator.pushNamed(context, '/routine');
+-              },
+-            ),
+-          ),
+-        ),
+         body: _loading
+             ? const Center(
+                 child: CircularProgressIndicator(color: AppColors.brandPurple),
+diff --git a/frontend/lib/features/routine/presentation/screens/routine_page.dart b/frontend/lib/features/routine/presentation/screens/routine_page.dart
+index 4f3ac8e..bfc21a8 100644
+--- a/frontend/lib/features/routine/presentation/screens/routine_page.dart
++++ b/frontend/lib/features/routine/presentation/screens/routine_page.dart
+@@ -5,7 +5,6 @@ import 'package:glow_skin/core/localization/locale_provider.dart';
+ import 'package:glow_skin/core/widgets/app_background.dart';
+ import 'package:glow_skin/core/widgets/app_logo.dart';
+ import 'package:glow_skin/core/widgets/gradient_button.dart';
+-import 'package:glow_skin/features/home/presentation/widgets/home_nav_bar.dart';
+ import 'package:glow_skin/features/routine/presentation/screens/product_details_page.dart';
+ import 'package:provider/provider.dart';
+ import '../controllers/routine_controller.dart';
+@@ -129,29 +128,6 @@ class _RoutineViewState extends State<_RoutineView> {
+             ),
+           ),
+         ),
+-        bottomNavigationBar: SafeArea(
+-          child: Padding(
+-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 12),
+-            child: HomeNavBar(
+-              currentIndex: 1,
+-              onTap: (i) {
+-                if (i == 0) {
+-                  Navigator.pushNamedAndRemoveUntil(
+-                    context,
+-                    '/home',
+-                    (route) => false,
+-                  );
+-                } else if (i == 2) {
+-                  ScaffoldMessenger.of(
+-                    context,
+-                  ).showSnackBar(SnackBar(content: Text(_t('progress_soon'))));
+-                } else if (i == 3) {
+-                  Navigator.pushNamed(context, '/profile');
+-                }
+-              },
+-            ),
+-          ),
+-        ),
+       ),
+     );
+   }
+diff --git a/frontend/lib/features/scan/presentation/screens/results_page.dart b/frontend/lib/features/scan/presentation/screens/results_page.dart
+index b2ebd2b..38b4a91 100644
+--- a/frontend/lib/features/scan/presentation/screens/results_page.dart
++++ b/frontend/lib/features/scan/presentation/screens/results_page.dart
+@@ -7,7 +7,7 @@ import 'package:glow_skin/core/widgets/app_background.dart';
+ import 'package:glow_skin/core/widgets/app_logo.dart';
+ import 'package:glow_skin/core/widgets/gradient_button.dart';
+ import 'package:glow_skin/features/personalization/presentation/screens/questions_flow_screen.dart';
+-import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
++import 'package:glow_skin/core/navigation/app_routes.dart';
+ import 'package:glow_skin/features/scan/domain/entities/skin_analysis_result.dart';
+ import 'package:glow_skin/features/scan/presentation/widgets/concerns_card.dart';
+ 
+@@ -60,7 +60,7 @@ class ResultsPage extends StatelessWidget {
+                 ],
+                 _TopRow(
+                   onBack: () =>
+-                      Navigator.pushReplacementNamed(context, '/home'),
++                      Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false),
+                 ),
+                 const SizedBox(height: 22),
+                 _PhotoFrame(image: image),
+@@ -91,11 +91,11 @@ class ResultsPage extends StatelessWidget {
+                           if (!context.mounted) return;
+ 
+                           if (result['success']) {
+-                            Navigator.push(
++                            Navigator.pushNamedAndRemoveUntil(
+                               context,
+-                              MaterialPageRoute(
+-                                builder: (_) => const RoutinePage(),
+-                              ),
++                              AppRoutes.home,
++                              (route) => false,
++                              arguments: MainTab.routine,
+                             );
+                           } else {
+                             ScaffoldMessenger.of(context).showSnackBar(
+@@ -131,11 +131,11 @@ class ResultsPage extends StatelessWidget {
+                                   if (!context.mounted) return;
+ 
+                                   if (result['success']) {
+-                                    Navigator.pushReplacement(
++                                    Navigator.pushNamedAndRemoveUntil(
+                                       context,
+-                                      MaterialPageRoute(
+-                                        builder: (_) => const RoutinePage(),
+-                                      ),
++                                      AppRoutes.home,
++                                      (route) => false,
++                                      arguments: MainTab.routine,
+                                     );
+                                   }
+                                 },
+@@ -150,7 +150,7 @@ class ResultsPage extends StatelessWidget {
+                 GestureDetector(
+                   onTap:
+                       onRetake ??
+-                      () => Navigator.pushReplacementNamed(context, '/home'),
++                      () => Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false),
+                   behavior: HitTestBehavior.opaque,
+                   child: Padding(
+                     padding: const EdgeInsets.symmetric(
+diff --git a/frontend/lib/main.dart b/frontend/lib/main.dart
+index 39376c0..f474cf9 100644
+--- a/frontend/lib/main.dart
++++ b/frontend/lib/main.dart
+@@ -2,15 +2,14 @@ import 'package:flutter/material.dart';
+ import 'package:glow_skin/core/constants/app_theme.dart';
+ import 'package:glow_skin/core/localization/app_strings.dart';
+ import 'package:glow_skin/core/services/api_service.dart';
+-import 'package:glow_skin/features/home/presentation/screens/home_page.dart';
++import 'package:glow_skin/core/navigation/app_routes.dart';
++import 'package:glow_skin/core/navigation/main_shell.dart';
+ import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page.dart';
+ import 'package:glow_skin/features/onboarding/presentation/screens/onboarding_page_two.dart';
+-import 'package:glow_skin/features/routine/presentation/screens/routine_page.dart';
+ import 'features/onboarding/presentation/screens/onboarding_page_three.dart';
+ import 'features/splash/presentation/screens/splash_screen.dart';
+ import 'features/auth/presentation/screens/register_page.dart';
+ import 'features/auth/presentation/screens/login_page.dart';
+-import 'package:glow_skin/features/profile/presentation/screens/profile_page.dart';
+ import 'features/auth/presentation/screens/forget_page.dart';
+ import 'package:flutter_localizations/flutter_localizations.dart';
+ import 'package:provider/provider.dart';
+@@ -74,9 +73,12 @@ class GlowSkinApp extends StatelessWidget {
+             '/onboarding3': (context) => const OnboardingPageThree(),
+             '/register': (context) => const RegisterPage(),
+             '/login': (context) => const LoginPage(),
+-            '/home': (context) => const HomePage(),
+-            '/routine': (context) => const RoutinePage(),
+-            '/profile': (context) => const ProfilePage(),
++            // الـ shell بالـ 4 tabs. رقم الـ tab (اختياري) بييجي في arguments
++            AppRoutes.home: (context) => MainShell(
++              initialTab:
++                  (ModalRoute.of(context)?.settings.arguments as int?) ??
++                  MainTab.home,
++            ),
+             '/forgot-password': (context) => const ForgotPasswordPage(),
+             '/privacy-policy': (context) => const PrivacyPolicyPage(),
+           },
+-- 
+2.43.0
+

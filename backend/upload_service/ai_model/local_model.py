@@ -22,9 +22,9 @@ WEIGHTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "weights"
 SKIN_TYPE_FILE = os.getenv("SKIN_TYPE_MODEL", "skin_type_resnet50_final.pth")
 CONCERNS_FILE = os.getenv("SKIN_CONCERNS_MODEL", "skin_concerns_resnet50_updated.pth")
 
-# concerns below this are not returned at all (same as the Hugging Face provider);
-# scoring.py then keeps only the ones >= MIN_CONFIDENCE
-MIN_RETURNED = 0.1
+# return every class: scoring.py keeps only >= MIN_CONFIDENCE for the score,
+# and top_concerns() shows the top 3 on the result page
+MIN_RETURNED = 0.0
 
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
 IMAGENET_STD = [0.229, 0.224, 0.225]
