@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:glow_skin/features/preferences/logic/startup_navigator.dart';
+import 'package:glow_skin/features/preferences/ui/onboarding/widgets/skip_button.dart';
 import 'package:glow_skin/features/preferences/ui/onboarding/widgets/face_mesh_overlay.dart';
 import 'package:glow_skin/shared/localization/app_strings.dart';
 import 'package:glow_skin/shared/navigation/app_routes.dart';
@@ -23,22 +23,18 @@ class ScanPage extends StatelessWidget {
   static const _iconBg = Color(0xFFEFE7FB);
   static const _purple = Color(0xFF7C3AED);
 
-  Future<void> _skipAll(BuildContext context) async {
-    await StartupNavigator.finishOnboarding();
-    if (!context.mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.register, (_) => false);
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
       body: LayoutBuilder(
         builder: (context, c) {
-          // نفس نسب الـ frame على أي موبايل. لو الموبايل أطول، الطول الزيادة
-          // بيروح للمسافة بين الصورة والشيت، فالشيت يفضل لازق تحت.
+          // الصفحة دايمًا مالية عرض الشاشة (الشيت الأبيض يوصل للطرفين).
+          // لو الموبايل أطول: المسافة الزيادة بين الصورة والشيت.
+          // لو أقصر شوية: الشيت بيطلع فوق طرف الصورة الشفاف.
+          // لو أقصر جدًا بس: بنصغّر على الطول.
           final sw = c.maxWidth / _w, sh = c.maxHeight / _h;
-          final scale = sw < sh ? sw : sh;
+          final scale = (c.maxHeight / sw) >= _h * 0.9 ? sw : sh;
           final frameH = c.maxHeight / scale;
           return FittedBox(
             fit: BoxFit.contain,
@@ -62,7 +58,10 @@ class ScanPage extends StatelessWidget {
           top: 155.5,
           width: 349.5,
           height: 406.5,
-          child: Image.asset('assets/images/onboarding_face.png', fit: BoxFit.fill),
+          child: Image.asset(
+            'assets/images/onboarding_face.png',
+            fit: BoxFit.fill,
+          ),
         ),
 
         // ───── شبكة الوش (بإحداثيات الـ frame) ─────
@@ -83,21 +82,7 @@ class ScanPage extends StatelessWidget {
             children: [
               const AppLogo(fontSize: 24),
               const Spacer(),
-              GestureDetector(
-                onTap: () => _skipAll(context),
-                behavior: HitTestBehavior.opaque,
-                child: Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(
-                    context.tr('skip'),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: _skip,
-                    ),
-                  ),
-                ),
-              ),
+              const OnboardingSkipButton(),
             ],
           ),
         ),
@@ -124,7 +109,7 @@ class ScanPage extends StatelessWidget {
           bottom: 0,
           height: _h - 553,
           child: Container(
-            padding: const EdgeInsetsDirectional.fromSTEB(26, 7, 26, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 7, 24, 0),
             decoration: const BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.vertical(top: Radius.circular(36)),
@@ -137,8 +122,15 @@ class ScanPage extends StatelessWidget {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: const BoxDecoration(color: _iconBg, shape: BoxShape.circle),
-                      child: const Icon(Icons.water_drop_outlined, color: _purple, size: 22),
+                      decoration: const BoxDecoration(
+                        color: _iconBg,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.water_drop_outlined,
+                        color: _purple,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 14),
                     Text(
@@ -154,17 +146,27 @@ class ScanPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   context.tr('concerns'),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: _label),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _label,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _Chip(context.tr('acne')),
-                    const SizedBox(width: 8),
-                    _Chip(context.tr('dark_spots')),
-                    const SizedBox(width: 8),
-                    _Chip(context.tr('blackheads')),
-                  ],
+                // لو الكلام أعرض من المساحة (bold أو خط الموبايل أكبر)
+                // الصف بيصغّر شوية بدل ما يعمل overflow
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    children: [
+                      _Chip(context.tr('acne')),
+                      const SizedBox(width: 8),
+                      _Chip(context.tr('dark_spots')),
+                      const SizedBox(width: 8),
+                      _Chip(context.tr('blackheads')),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 23),
                 const Center(child: _Dashes(active: 0)),
@@ -173,7 +175,8 @@ class ScanPage extends StatelessWidget {
                   padding: const EdgeInsetsDirectional.only(end: 2),
                   child: GradientButton(
                     label: context.tr('next'),
-                    onPressed: () => Navigator.pushNamed(context, AppRoutes.onboarding2),
+                    onPressed: () =>
+                        Navigator.pushNamed(context, AppRoutes.onboarding2),
                   ),
                 ),
               ],
@@ -193,7 +196,7 @@ class _Chip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 34,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: ScanPage._chipBg,
@@ -203,7 +206,7 @@ class _Chip extends StatelessWidget {
         label,
         style: const TextStyle(
           fontSize: 14,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: ScanPage._chipText,
         ),
       ),

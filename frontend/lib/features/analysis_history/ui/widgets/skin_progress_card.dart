@@ -52,7 +52,10 @@ class SkinProgressCard extends StatelessWidget {
                               shape: BoxShape.circle,
                               color: Color(0xFFF1EAFE),
                             ),
-                            child: const Icon(Icons.insights_rounded, color: Color(0xFF8B4CEF)),
+                            child: const Icon(
+                              Icons.insights_rounded,
+                              color: Color(0xFF8B4CEF),
+                            ),
                           )
                         : ScoreCircle(
                             score: latest.score,
@@ -61,13 +64,19 @@ class SkinProgressCard extends StatelessWidget {
                             stroke: 5,
                           ),
                     const SizedBox(width: 10),
+                    // Figma: العنوان سطر واحد (بيصغر لوحده لو المكان ضيق)
                     Expanded(
-                      child: Text(
-                        context.tr('progress_title'),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1E1B3A),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          context.tr('progress_title'),
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF1E1B3A),
+                          ),
                         ),
                       ),
                     ),
@@ -87,7 +96,9 @@ class SkinProgressCard extends StatelessWidget {
                     children: [
                       if (change != null && change != 0) ...[
                         Icon(
-                          change > 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                          change > 0
+                              ? Icons.trending_up_rounded
+                              : Icons.trending_down_rounded,
                           size: 18,
                           color: changeColor(change),
                         ),
@@ -98,14 +109,16 @@ class SkinProgressCard extends StatelessWidget {
                           latest == null
                               ? context.tr('scan_to_start')
                               : change == null
-                                  ? context.tr('first_scan')
-                                  : context.changeText(change),
+                              ? context.tr('first_scan')
+                              : context.changeText(change),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            color: change == null ? const Color(0xFF047857) : changeColor(change),
+                            color: change == null
+                                ? const Color(0xFF047857)
+                                : changeColor(change),
                           ),
                         ),
                       ),

@@ -12,6 +12,9 @@ class ScoreCircle extends StatelessWidget {
     this.size = 56,
     this.stroke = 6,
     this.caption,
+    this.trackColor = AppColors.bgPinkSoft,
+    this.color,
+    this.fontSize,
   });
 
   final int score;
@@ -24,13 +27,27 @@ class ScoreCircle extends StatelessWidget {
   /// "من 100" تحت الرقم (للدايرة الكبيرة)
   final String? caption;
 
+  /// خلفية الدايرة
+  final Color trackColor;
+
+  /// لون واحد للجزء المليان (لو null بيبقى تدرّج وردي زي الأول)
+  final Color? color;
+
+  /// حجم الرقم (لو null بيتحسب من الـ size)
+  final double? fontSize;
+
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _RingPainter(score.clamp(0, 100) / 100, stroke),
+        painter: _RingPainter(
+          score.clamp(0, 100) / 100,
+          stroke,
+          trackColor,
+          color,
+        ),
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -38,7 +55,7 @@ class ScoreCircle extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: size * (caption == null ? 0.3 : 0.28),
+                  fontSize: fontSize ?? size * (caption == null ? 0.3 : 0.28),
                   fontWeight: FontWeight.w800,
                   color: AppColors.titleDark,
                   height: 1,
@@ -47,7 +64,10 @@ class ScoreCircle extends StatelessWidget {
               if (caption != null)
                 Text(
                   caption!,
-                  style: TextStyle(fontSize: size * 0.09, color: AppColors.hint),
+                  style: TextStyle(
+                    fontSize: size * 0.09,
+                    color: AppColors.hint,
+                  ),
                 ),
             ],
           ),
@@ -58,10 +78,12 @@ class ScoreCircle extends StatelessWidget {
 }
 
 class _RingPainter extends CustomPainter {
-  _RingPainter(this.value, this.stroke);
+  _RingPainter(this.value, this.stroke, this.track, this.color);
 
   final double value;
   final double stroke;
+  final Color track;
+  final Color? color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -75,23 +97,23 @@ class _RingPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
-        ..color = AppColors.bgPinkSoft,
+        ..color = track,
     );
-    canvas.drawArc(
-      r,
-      -math.pi / 2,
-      2 * math.pi * value,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
-        ..shader = const SweepGradient(
-          colors: [Color(0xFFED4880), Color(0xFFDF4990)],
-        ).createShader(rect),
-    );
+    final fill = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    if (color != null) {
+      fill.color = color!;
+    } else {
+      fill.shader = const SweepGradient(
+        colors: [AppColors.scoreRing, AppColors.btnPink],
+      ).createShader(rect);
+    }
+    canvas.drawArc(r, -math.pi / 2, 2 * math.pi * value, false, fill);
   }
 
   @override
-  bool shouldRepaint(_RingPainter old) => old.value != value;
+  bool shouldRepaint(_RingPainter old) =>
+      old.value != value || old.track != track || old.color != color;
 }

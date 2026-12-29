@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:glow_skin/shared/config/app_config.dart';
 import 'package:glow_skin/shared/network/api_client.dart';
 
@@ -22,6 +24,10 @@ class HistoryApi {
     final r = await _c.get('$_url/analyses?page=$page&per_page=$perPage');
     return r.toMap();
   }
+
+  /// صورة التحليل (السيرفر بيرجّعها لصاحبتها بس — SEC)
+  static Future<Uint8List?> getPhotoBytes(int photoId) =>
+      _c.getBytes('$_url/upload/$photoId');
 
   /// تحليل واحد (السيرفر بيتأكد إنه بتاع نفس المستخدمة — SEC)
   static Future<Map<String, dynamic>> getAnalysis(int id) async {

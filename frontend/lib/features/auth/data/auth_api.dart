@@ -13,11 +13,21 @@ class AuthApi {
     required String username,
     required String email,
     required String password,
+    required String birthdate, // YYYY-MM-DD
+    required String gender, // 'female' | 'male'
+    required bool acceptedPrivacyPolicy,
   }) async {
     final r = await _c.post(
       '$_url/auth/register',
       auth: false,
-      body: {'name': username, 'email': email, 'password': password},
+      body: {
+        'name': username,
+        'email': email,
+        'password': password,
+        'birthdate': birthdate,
+        'gender': gender,
+        'accepted_privacy_policy': acceptedPrivacyPolicy,
+      },
     );
     return r.toMap();
   }

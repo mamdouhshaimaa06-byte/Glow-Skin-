@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:glow_skin/shared/localization/app_strings.dart';
+import 'package:glow_skin/shared/theme/app_colors.dart';
 import 'package:glow_skin/features/skin_scan/logic/models/skin_analysis_result.dart';
 
-/// Figma (نتيجة بشرتك): كارت "المشاكل المكتشفة" — أعلى ٣ مشاكل
-/// كل واحدة: الاسم + chip المستوى + شريط. من غير نسب مئوية.
+/// Figma (07 نتيجة بشرتك): "المشاكل المكتشفة" — أعلى ٣ مشاكل.
+/// كل صف: صورة المشكلة + الاسم + مكانها في الوش + المستوى (كلمة + ٣ شرط).
 enum ConcernLevel { high, medium, low }
 
 /// الـ severity جاية من السيرفر (scoring.py)، ولو مش موجودة نحسبها بنفس حدود السيرفر.
@@ -23,50 +24,70 @@ ConcernLevel levelOf(SkinConcern c) {
   return ConcernLevel.low;
 }
 
-extension on ConcernLevel {
+extension ConcernLevelStyle on ConcernLevel {
   String get labelKey => switch (this) {
-        ConcernLevel.high => 'high',
-        ConcernLevel.medium => 'medium',
-        ConcernLevel.low => 'low',
-      };
+    ConcernLevel.high => 'sev_high',
+    ConcernLevel.medium => 'sev_medium',
+    ConcernLevel.low => 'sev_low',
+  };
 
-  Color get chipBg => switch (this) {
-        ConcernLevel.high => const Color(0xFFFDE7EF),
-        ConcernLevel.medium => const Color(0xFFFFF1E3),
-        ConcernLevel.low => const Color(0xFFE6F7F1),
-      };
+  /// كام شرطة متلونة من التلاتة
+  int get bars => switch (this) {
+    ConcernLevel.high => 3,
+    ConcernLevel.medium => 2,
+    ConcernLevel.low => 1,
+  };
 
+  /// لون الشرط والعلامات اللي على الصورة
   Color get color => switch (this) {
-        ConcernLevel.high => const Color(0xFFF0508A),
-        ConcernLevel.medium => const Color(0xFFF0912E),
-        ConcernLevel.low => const Color(0xFF17A884),
-      };
+    ConcernLevel.high => AppColors.sevHigh,
+    ConcernLevel.medium => AppColors.sevMedium,
+    ConcernLevel.low => AppColors.sevLow,
+  };
+
+  /// لون الكلمة (أغمق شوية)
+  Color get textColor => switch (this) {
+    ConcernLevel.high => AppColors.sevHighText,
+    ConcernLevel.medium => AppColors.sevMediumText,
+    ConcernLevel.low => AppColors.sevLowText,
+  };
 }
 
-String _concernLabel(BuildContext context, String name) {
-  const keys = {
-    'acne': 'acne',
-    'blackheads': 'blackheads',
-    'dark spots': 'dark_spots',
-    'dark_spots': 'dark_spots',
-    'darkspots': 'dark_spots',
-    'wrinkles': 'wrinkles',
-    'pores': 'pores',
-    'redness': 'redness',
-    'dryness': 'dryness',
-    'oiliness': 'oiliness',
-    'sensitivity': 'sensitivity',
-    'uneven_texture': 'uneven_texture',
-    'dullness': 'dullness',
+/// اسم المشكلة كمفتاح موحد (acne, blackheads, dark_spots, ...)
+String concernKey(String name) {
+  final v = name.trim().toLowerCase().replaceAll(' ', '_');
+  return v == 'darkspots' ? 'dark_spots' : v;
+}
+
+/// صورة المشكلة (نفس رسومات شاشة التحليل) — بتستخدمها صفحة التقدم كمان
+String? concernAsset(String key) => switch (key) {
+  'acne' => 'assets/images/analysis_acne.png',
+  'blackheads' => 'assets/images/analysis_blackheads.png',
+  'dark_spots' => 'assets/images/analysis_dark_spots.png',
+  'wrinkles' => 'assets/images/analysis_wrinkles.png',
+  'pores' => 'assets/images/analysis_pores.png',
+  _ => null,
+};
+
+String _concernLabel(BuildContext context, String key, String raw) {
+  const known = {
+    'acne',
+    'blackheads',
+    'dark_spots',
+    'wrinkles',
+    'pores',
+    'redness',
+    'dryness',
+    'oiliness',
+    'sensitivity',
+    'uneven_texture',
+    'dullness',
   };
-  final k = keys[name.trim().toLowerCase()];
-  if (k == null) {
-    return name
-        .split('_')
-        .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
-        .join(' ');
-  }
-  return context.tr(k);
+  if (known.contains(key)) return context.tr(key);
+  return raw
+      .split('_')
+      .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+      .join(' ');
 }
 
 class ConcernsCard extends StatelessWidget {
@@ -79,66 +100,37 @@ class ConcernsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = concerns.take(max).toList();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF4B2E83).withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr('detected_concerns'),
-                  style: const TextStyle(
-                    color: Color(0xFF1E1B3A),
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEDE4FD),
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  context.digits(items.length),
-                  style: const TextStyle(
-                    color: Color(0xFF8B4CEF),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (items.isEmpty)
-            Text(
-              context.tr('no_concerns_found'),
-              style: const TextStyle(fontSize: 14, color: Color(0xFF5F5975)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 6),
+          child: Text(
+            context.tr('detected_concerns'),
+            style: const TextStyle(
+              color: AppColors.titleDark,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
             ),
-          for (int i = 0; i < items.length; i++) ...[
-            _ConcernRow(concern: items[i]),
-            if (i != items.length - 1) const SizedBox(height: 14),
-          ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 6),
+            child: Text(
+              context.tr('no_concerns_found'),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.subtitleGrey,
+              ),
+            ),
+          ),
+        for (int i = 0; i < items.length; i++) ...[
+          _ConcernRow(concern: items[i]),
+          if (i != items.length - 1) const SizedBox(height: 14),
         ],
-      ),
+      ],
     );
   }
 }
@@ -150,74 +142,117 @@ class _ConcernRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = levelOf(concern);
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                _concernLabel(context, concern.name),
-                style: const TextStyle(
-                  color: Color(0xFF1E1B3A),
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+    final key = concernKey(concern.name);
+    final asset = concernAsset(key);
+    final zoneKey = 'zone_$key';
+    final zone = context.tr(zoneKey);
+
+    return SizedBox(
+      height: 44,
+      child: Row(
+        children: [
+          // ───── صورة المشكلة ─────
+          ClipOval(
+            child: asset != null
+                ? Image.asset(asset, width: 44, height: 44, fit: BoxFit.cover)
+                : Container(
+                    width: 44,
+                    height: 44,
+                    color: AppColors.chipSelectedBg,
+                    child: const Icon(
+                      Icons.face_retouching_natural,
+                      size: 22,
+                      color: AppColors.accentViolet,
+                    ),
+                  ),
+          ),
+          const SizedBox(width: 12),
+
+          // ───── الاسم + المكان ─────
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _concernLabel(context, key, concern.name),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.titleDark,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                  ),
                 ),
-              ),
+                // لو مفيش نص للمكان (مشكلة مش معروفة) ما نعرضش حاجة
+                if (zone != zoneKey)
+                  Text(
+                    zone,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.subtitleGrey,
+                      fontSize: 13,
+                      height: 1.3,
+                    ),
+                  ),
+              ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              decoration: BoxDecoration(
-                color: level.chipBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                context.tr(level.labelKey),
-                style: TextStyle(
-                  color: level.color,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _Bar(value: (concern.percent / 100).clamp(0.05, 1.0), color: level.color),
-      ],
+          ),
+          const SizedBox(width: 8),
+
+          // ───── المستوى ─────
+          _SeverityMeter(level: level),
+        ],
+      ),
     );
   }
 }
 
-class _Bar extends StatelessWidget {
-  const _Bar({required this.value, required this.color});
-  final double value;
-  final Color color;
+/// كلمة المستوى وتحتها ٣ شرط، المتلون منهم بيبدأ من ناحية البداية
+class _SeverityMeter extends StatelessWidget {
+  const _SeverityMeter({required this.level});
+  final ConcernLevel level;
 
   @override
   Widget build(BuildContext context) {
-    const h = 8.0;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 900),
-      curve: Curves.easeOutCubic,
-      builder: (context, v, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(h),
-        child: Stack(
-          children: [
-            Container(height: h, color: const Color(0xFFF1EEF8)),
-            FractionallySizedBox(
-              widthFactor: v,
-              alignment: AlignmentDirectional.centerStart,
-              child: Container(
-                height: h,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(h),
-                ),
+    return SizedBox(
+      width: 66,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              context.tr(level.labelKey),
+              style: TextStyle(
+                color: level.textColor,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              for (int i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i < level.bars
+                          ? level.color
+                          : AppColors.scanStepPending,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }

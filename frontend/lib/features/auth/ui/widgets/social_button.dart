@@ -17,17 +17,14 @@ class SocialButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: double.infinity,
-      height: 52,
+      height: 45,
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
           backgroundColor: AppColors.surface, // 👈 من AppColors
-          side: BorderSide(
-            color: AppColors.mutedLilac.withValues(alpha: 0.5),
-            width: 1,
-          ),
+          side: const BorderSide(color: AppColors.fieldBorder, width: 1),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
         child: Row(

@@ -45,27 +45,35 @@ class _RoutineViewState extends State<_RoutineView> {
         body: SafeArea(
           bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 100),
+            // Figma: الكروت على بعد 20 من الحافة، والكلام على بعد 28
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const AppLogo(fontSize: 24),
-                const SizedBox(height: 10),
-                Text(
-                  context.tr('your_skin_routine_title'),
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.titleDark,
+                const Padding(
+                  padding: EdgeInsetsDirectional.only(start: 8),
+                  child: AppLogo(fontSize: 24),
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: Text(
+                    context.tr('your_skin_routine_title'),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.titleDark,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
 
                 _buildSegmentToggle(controller),
                 const SizedBox(height: 18),
 
                 Row(
                   children: [
+                    const SizedBox(width: 8),
                     Text(
                       context
                           .tr('steps_done_today')
@@ -78,16 +86,16 @@ class _RoutineViewState extends State<_RoutineView> {
                             context.digits(controller.steps.length),
                           ),
                       style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: AppColors.labelPurple,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.subtitleGrey,
                       ),
                     ),
                     const Spacer(),
                     _buildStepDashes(controller),
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 20),
 
                 if (controller.isLoading)
                   const Center(child: CircularProgressIndicator())
@@ -116,7 +124,6 @@ class _RoutineViewState extends State<_RoutineView> {
                       },
                     );
                   }),
-
               ],
             ),
           ),
@@ -126,11 +133,12 @@ class _RoutineViewState extends State<_RoutineView> {
   }
 
   Widget _buildSegmentToggle(RoutineController controller) {
+    // Figma: 48 ارتفاع، خلفية #EEEAF6، والمختار gradient (بنفسجي فوق ← وردي تحت)
     return Container(
-      height: 46,
+      height: 48,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.7),
+        color: AppColors.toggleBg,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -144,7 +152,7 @@ class _RoutineViewState extends State<_RoutineView> {
           ),
           _buildTab(
             context.tr('evening'),
-            Icons.nightlight_round,
+            Icons.dark_mode_outlined,
             1,
             controller,
           ),
@@ -172,23 +180,31 @@ class _RoutineViewState extends State<_RoutineView> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: isSelected ? AppColors.primaryGradient : null,
+            gradient: isSelected
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF8B4CEF), Color(0xFFE03D69)],
+                  )
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: 16,
-                color: isSelected ? AppColors.surface : AppColors.labelPurple,
+                size: 22,
+                color: isSelected ? AppColors.surface : const Color(0xFF5B3FD6),
               ),
-              const SizedBox(width: 6),
+              const SizedBox(width: 8),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: isSelected ? AppColors.surface : AppColors.labelPurple,
+                  fontSize: 16,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w700,
+                  color: isSelected
+                      ? AppColors.surface
+                      : AppColors.subtitleGrey,
                 ),
               ),
             ],
@@ -198,21 +214,18 @@ class _RoutineViewState extends State<_RoutineView> {
     );
   }
 
-  /// شَرطة لكل خطوة، والملوّنة = الخطوات اللي اتعملت (Figma)
+  /// شَرطة لكل خطوة، والملوّنة = الخطوات اللي اتعملت (Figma: 30×5)
   Widget _buildStepDashes(RoutineController controller) {
     return Row(
       children: List.generate(controller.steps.length, (i) {
         final done = i < controller.completedCount;
         return Container(
-          margin: const EdgeInsetsDirectional.only(start: 6),
-          width: 26,
-          height: 4,
+          margin: const EdgeInsetsDirectional.only(start: 8),
+          width: 30,
+          height: 5,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2),
-            color: done ? null : const Color(0xFFE4DCF5),
-            gradient: done
-                ? const LinearGradient(colors: [Color(0xFF8B4CEF), Color(0xFFED4880)])
-                : null,
+            borderRadius: BorderRadius.circular(2.5),
+            color: done ? AppColors.routineDone : AppColors.routineTodo,
           ),
         );
       }),
@@ -232,7 +245,11 @@ class _NeedsScan extends StatelessWidget {
       padding: const EdgeInsets.only(top: 40),
       child: Column(
         children: [
-          const Icon(Icons.face_retouching_natural, size: 56, color: AppColors.brandPurple),
+          const Icon(
+            Icons.face_retouching_natural,
+            size: 56,
+            color: AppColors.brandPurple,
+          ),
           const SizedBox(height: 14),
           Text(
             context.tr('routine_needs_scan_title'),
@@ -250,7 +267,10 @@ class _NeedsScan extends StatelessWidget {
             style: const TextStyle(fontSize: 14, color: AppColors.labelPurple),
           ),
           const SizedBox(height: 20),
-          GradientButton(label: context.tr('routine_needs_scan_btn'), onPressed: onScan),
+          GradientButton(
+            label: context.tr('routine_needs_scan_btn'),
+            onPressed: onScan,
+          ),
         ],
       ),
     );

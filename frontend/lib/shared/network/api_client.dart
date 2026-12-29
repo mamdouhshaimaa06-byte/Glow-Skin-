@@ -27,7 +27,12 @@ enum ApiErrorType {
 }
 
 class ApiResponse {
-  const ApiResponse({required this.statusCode, this.data, this.errorType, this.message});
+  const ApiResponse({
+    required this.statusCode,
+    this.data,
+    this.errorType,
+    this.message,
+  });
 
   final int statusCode;
   final dynamic data;
@@ -57,7 +62,9 @@ class ApiResponse {
             : 'Your session ended, please log in again';
       case ApiErrorType.server:
         return message ??
-            (ar ? 'حصلت مشكلة في السيرفر، حاولي تاني' : 'Server error, please try again');
+            (ar
+                ? 'حصلت مشكلة في السيرفر، حاولي تاني'
+                : 'Server error, please try again');
       case ApiErrorType.rejected:
         return message;
       case null:
@@ -120,8 +127,12 @@ class ApiClient {
   Future<ApiResponse> get(String url, {bool auth = true, Duration? timeout}) =>
       _send('GET', url, auth: auth, timeout: timeout);
 
-  Future<ApiResponse> post(String url, {Object? body, bool auth = true, Duration? timeout}) =>
-      _send('POST', url, body: body, auth: auth, timeout: timeout);
+  Future<ApiResponse> post(
+    String url, {
+    Object? body,
+    bool auth = true,
+    Duration? timeout,
+  }) => _send('POST', url, body: body, auth: auth, timeout: timeout);
 
   Future<ApiResponse> put(String url, {Object? body, bool auth = true}) =>
       _send('PUT', url, body: body, auth: auth);
@@ -131,6 +142,29 @@ class ApiClient {
 
   Future<ApiResponse> delete(String url, {Object? body, bool auth = true}) =>
       _send('DELETE', url, body: body, auth: auth);
+
+  /// ملف (صورة) بالتوكن. null لو فشل.
+  /// الـ endpoint بيرجّع الصورة نفسها مش JSON (مثلاً GET /upload/<id>).
+  Future<Uint8List?> getBytes(String url, {Duration? timeout}) async {
+    final watch = Stopwatch()..start();
+    try {
+      final response = await _http
+          .get(Uri.parse(url), headers: await _headers(auth: true, json: false))
+          .timeout(timeout ?? AppConfig.requestTimeout);
+      _log(
+        'GET $url → ${response.statusCode} (${watch.elapsedMilliseconds}ms)',
+      );
+      if (response.statusCode == 401) {
+        await clearToken();
+        onUnauthorized?.call();
+        return null;
+      }
+      return response.statusCode == 200 ? response.bodyBytes : null;
+    } catch (e) {
+      _log('GET $url → FAILED after ${watch.elapsedMilliseconds}ms: $e');
+      return null;
+    }
+  }
 
   /// رفع ملف (صورة) كـ multipart
   Future<ApiResponse> upload(
@@ -156,7 +190,10 @@ class ApiClient {
 
   // ---------------- internals ----------------
 
-  Future<Map<String, String>> _headers({required bool auth, bool json = true}) async {
+  Future<Map<String, String>> _headers({
+    required bool auth,
+    bool json = true,
+  }) async {
     final t = auth ? await token : null;
     return {
       if (json) 'Content-Type': 'application/json',
@@ -230,13 +267,17 @@ class ApiClient {
     );
   }
 
-  ApiResponse _failure(Object e, {required Stopwatch watch, required String label}) {
+  ApiResponse _failure(
+    Object e, {
+    required Stopwatch watch,
+    required String label,
+  }) {
     _log('$label → FAILED after ${watch.elapsedMilliseconds}ms: $e');
     final type = e is TimeoutException
         ? ApiErrorType.timeout
         : (e is SocketException || e is http.ClientException)
-            ? ApiErrorType.network
-            : ApiErrorType.server;
+        ? ApiErrorType.network
+        : ApiErrorType.server;
     return ApiResponse(statusCode: 0, errorType: type, message: e.toString());
   }
 

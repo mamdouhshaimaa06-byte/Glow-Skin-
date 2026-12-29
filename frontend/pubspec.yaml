@@ -33,7 +33,8 @@ flutter:
 
   assets:
      - assets/images/
-     - assets/images/products/   # 👈 ضيفي السطر ده
+     - assets/images/products/
+     - assets/images/ingredients/   
      - assets/icons/
 
   fonts:

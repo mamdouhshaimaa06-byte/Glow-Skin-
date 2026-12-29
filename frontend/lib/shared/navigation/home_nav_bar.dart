@@ -22,15 +22,17 @@ class HomeNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 74,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      // Figma: ارتفاع 63، أبيض، حدود #ECE9F5، ظل خفيف
+      height: 63,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92), // Figma
-        borderRadius: BorderRadius.circular(36),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(color: AppColors.fieldBorder),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPurple.withValues(alpha: 0.15), // 👈
-            blurRadius: 24,
+            color: const Color(0xFF4B2E83).withValues(alpha: 0.06),
+            blurRadius: 16,
             offset: const Offset(0, 8),
           ),
         ],
@@ -46,25 +48,25 @@ class HomeNavBar extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
-                    width: 78,
-                    height: 54,
+                    width: 82,
+                    height: 56,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       // Figma: الـ tab المختار pill بنفسجي والأيقونة والكلام أبيض
                       color: i == currentIndex
                           ? const Color(0xFF8D5DD7)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           _items[i].$1,
-                          size: 24,
+                          size: 22,
                           color: i == currentIndex
                               ? Colors.white
-                              : const Color(0xFF5E4B7A),
+                              : const Color(0xFF5F5975),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -75,7 +77,7 @@ class HomeNavBar extends StatelessWidget {
                             fontWeight: FontWeight.w700,
                             color: i == currentIndex
                                 ? Colors.white
-                                : const Color(0xFF5E4B7A),
+                                : const Color(0xFF5F5975),
                           ),
                         ),
                       ],

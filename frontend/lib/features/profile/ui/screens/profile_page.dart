@@ -6,10 +6,11 @@ import 'package:glow_skin/shared/localization/app_strings.dart';
 import 'package:glow_skin/shared/localization/locale_provider.dart';
 import 'package:glow_skin/shared/navigation/app_routes.dart';
 import 'package:glow_skin/shared/theme/app_colors.dart';
-import 'package:glow_skin/shared/widgets/app_background.dart';
+import 'package:glow_skin/shared/widgets/app_logo.dart';
 import 'package:provider/provider.dart';
 
 /// Figma: "حسابي" — tab الحساب (SD-12)
+/// اللوجو والعنوان، كارت المستخدمة، ٣ إحصائيات، Glowy Premium، والقايمة.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -44,7 +45,11 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _logout() async {
     await ProfileController.logout();
     if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.login,
+      (route) => false,
+    );
   }
 
   Future<void> _openEdit() async {
@@ -63,119 +68,168 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) _load(); // عدد المفضلة ممكن يكون اتغير
   }
 
+  /// لسه مفيش اشتراك في الباك
+  void _subscribe() {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.tr('premium_soon'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = _account;
     final isAr = context.watch<LocaleProvider>().languageCode == 'ar';
 
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: RefreshIndicator(
+    return Scaffold(
+      backgroundColor: AppColors.profileBg,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
           onRefresh: _load,
-          color: AppColors.brandPurple,
+          color: AppColors.profileAccent,
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 110),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 120),
             children: [
-              _Header(
-                name: a?.profile.name ?? '',
-                email: a?.profile.email ?? '',
-                onEdit: a == null ? null : _openEdit,
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppLogo(fontSize: 24),
               ),
+              const SizedBox(height: 10),
+              Text(
+                context.tr('my_account'),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.profileInk,
+                ),
+              ),
+              const SizedBox(height: 10),
               if (_loading && a == null)
                 const Padding(
                   padding: EdgeInsets.only(top: 40),
-                  child: Center(child: CircularProgressIndicator(color: AppColors.brandPurple)),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.profileAccent,
+                    ),
+                  ),
                 )
               else if (a == null)
                 Padding(
                   padding: const EdgeInsets.all(30),
                   child: Center(
-                    child: TextButton(onPressed: _load, child: Text(context.tr('try_again'))),
+                    child: TextButton(
+                      onPressed: _load,
+                      child: Text(context.tr('try_again')),
+                    ),
                   ),
                 )
               else ...[
-                // ───── الإحصائيات ─────
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-                  child: Row(
-                    children: [
-                      _Stat(
-                        icon: Icons.water_drop_outlined,
-                        value: a.skinType == null
-                            ? '—'
-                            : context.tr('skin_short_${a.skinType!.toLowerCase()}'),
-                        label: context.tr('skin_type_label'),
-                      ),
-                      const SizedBox(width: 10),
-                      _Stat(
-                        icon: Icons.star_border_rounded,
-                        value: a.lastScore == null ? '—' : context.digits(a.lastScore!),
-                        label: context.tr('last_score'),
-                      ),
-                      const SizedBox(width: 10),
-                      _Stat(
-                        icon: Icons.local_fire_department_outlined,
-                        iconColor: const Color(0xFFFF8C00),
-                        value: context.digits(a.streak),
-                        label: context.tr('streak_days'),
-                      ),
-                    ],
-                  ),
+                _UserCard(
+                  name: a.profile.name,
+                  email: a.profile.email,
+                  onEdit: _openEdit,
                 ),
+                const SizedBox(height: 12),
+
+                // ───── الإحصائيات ─────
+                Row(
+                  children: [
+                    _Stat(
+                      gradient: AppColors.tilePurple,
+                      icon: Icons.water_drop_outlined,
+                      value: a.skinType == null
+                          ? '—'
+                          : context.tr(
+                              'skin_short_${a.skinType!.toLowerCase()}',
+                            ),
+                      label: context.tr('skin_type_label'),
+                    ),
+                    const SizedBox(width: 9),
+                    _Stat(
+                      gradient: AppColors.tilePink,
+                      icon: Icons.center_focus_weak_rounded,
+                      value: a.concernsCount == null
+                          ? '—'
+                          : context.digits(a.concernsCount!),
+                      label: context.tr('visible_concerns_label'),
+                    ),
+                    const SizedBox(width: 9),
+                    _Stat(
+                      gradient: AppColors.tileOrange,
+                      icon: Icons.calendar_today_outlined,
+                      value: a.lastAnalysisDate == null
+                          ? '—'
+                          : '${context.digits(a.lastAnalysisDate!.day)} '
+                                '${context.tr('month_${a.lastAnalysisDate!.month}')}',
+                      label: context.tr('last_analysis_short'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                _PremiumCard(onSubscribe: _subscribe),
+                const SizedBox(height: 12),
 
                 // ───── القايمة ─────
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      children: [
-                        _MenuRow(
-                          icon: Icons.favorite_border_rounded,
-                          title: context.tr('favorites'),
-                          value: context
-                              .tr('n_products')
-                              .replaceAll('{n}', context.digits(a.favoritesCount)),
-                          onTap: () => _openNamed(AppRoutes.favorites),
-                        ),
-                        const _Line(),
-                        _MenuRow(
-                          icon: Icons.notifications_none_rounded,
-                          title: context.tr('notifications'),
-                          trailing: Switch(
+                Container(
+                  decoration: _cardDecoration(),
+                  child: Column(
+                    children: [
+                      _MenuRow(
+                        gradient: AppColors.tilePink,
+                        icon: Icons.favorite_border_rounded,
+                        title: context.tr('favorites'),
+                        value: context
+                            .tr('n_products')
+                            .replaceAll(
+                              '{n}',
+                              context.digits(a.favoritesCount),
+                            ),
+                        onTap: () => _openNamed(AppRoutes.favorites),
+                      ),
+                      const _Line(),
+                      _MenuRow(
+                        gradient: AppColors.tileOrange,
+                        icon: Icons.notifications_none_rounded,
+                        title: context.tr('notifications'),
+                        trailing: Transform.scale(
+                          scale: 0.8,
+                          child: Switch(
                             value: _notifications,
                             activeThumbColor: Colors.white,
-                            activeTrackColor: AppColors.brandPurple,
-                            onChanged: (v) => setState(() => _notifications = v),
+                            activeTrackColor: AppColors.profileAccent,
+                            onChanged: (v) =>
+                                setState(() => _notifications = v),
                           ),
                         ),
-                        const _Line(),
-                        _MenuRow(
-                          icon: Icons.language_rounded,
-                          title: context.tr('language'),
-                          value: isAr ? 'العربية' : 'English',
-                          onTap: () => _openNamed(AppRoutes.language),
+                      ),
+                      const _Line(),
+                      _MenuRow(
+                        gradient: AppColors.tilePurple,
+                        icon: Icons.language_rounded,
+                        title: context.tr('language'),
+                        value: isAr ? 'العربية' : 'English',
+                        onTap: () => _openNamed(AppRoutes.language),
+                      ),
+                      const _Line(),
+                      _MenuRow(
+                        gradient: AppColors.tileGreen,
+                        icon: Icons.verified_user_outlined,
+                        title: context.tr('privacy_terms'),
+                        onTap: () => Navigator.pushNamed(
+                          context,
+                          AppRoutes.privacyPolicy,
                         ),
-                        const _Line(),
-                        _MenuRow(
-                          icon: Icons.verified_user_outlined,
-                          title: context.tr('privacy_terms'),
-                          onTap: () => Navigator.pushNamed(context, AppRoutes.privacyPolicy),
-                        ),
-                        const _Line(),
-                        _MenuRow(
-                          icon: Icons.logout_rounded,
-                          title: context.tr('logout'),
-                          danger: true,
-                          showChevron: false,
-                          onTap: _logout,
-                        ),
-                      ],
-                    ),
+                      ),
+                      const _Line(),
+                      _MenuRow(
+                        gradient: AppColors.tileRed,
+                        icon: Icons.logout_rounded,
+                        title: context.tr('logout'),
+                        danger: true,
+                        onTap: _logout,
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -187,135 +241,156 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-/// الجزء اللي فوق: الخلفية المتدرجة + الصورة + القلم + الاسم
-class _Header extends StatelessWidget {
-  const _Header({required this.name, required this.email, this.onEdit});
+/// كارت أبيض بحدود رمادي وظل خفيف (كل كروت الصفحة)
+BoxDecoration _cardDecoration({double radius = 22}) => BoxDecoration(
+  color: Colors.white,
+  borderRadius: BorderRadius.circular(radius),
+  border: Border.all(color: AppColors.profileCardBorder),
+  boxShadow: const [
+    BoxShadow(
+      color: AppColors.cardShadow,
+      blurRadius: 16,
+      offset: Offset(0, 6),
+    ),
+  ],
+);
+
+/// الصورة + الاسم + الإيميل + زرار "تعديل"
+class _UserCard extends StatelessWidget {
+  const _UserCard({
+    required this.name,
+    required this.email,
+    required this.onEdit,
+  });
 
   final String name;
   final String email;
-  final VoidCallback? onEdit;
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 250,
-          child: Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              ClipPath(
-                clipper: _CurveClipper(),
-                child: Container(
-                  height: 190,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: AlignmentDirectional.topStart,
-                      end: AlignmentDirectional.bottomEnd,
-                      colors: [Color(0xFFED4880), Color(0xFF8B4CEF)],
-                    ),
+    return Container(
+      height: 90,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: _cardDecoration(),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.profileAvatarBg,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.person_outline_rounded,
+              size: 30,
+              color: AppColors.profileAccent,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.profileInk,
                   ),
                 ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 18),
-                  child: Text(
-                    context.tr('my_account'),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                    ),
+                const SizedBox(height: 3),
+                Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.profileMuted,
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: 0,
-                child: Stack(
-                  clipBehavior: Clip.none,
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Material(
+            color: Colors.white,
+            shape: const StadiumBorder(
+              side: BorderSide(color: AppColors.editChipBorder, width: 1.2),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onEdit,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 116,
-                      height: 116,
-                      padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [Color(0xFFED4880), Color(0xFF8B4CEF)]),
-                      ),
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.bgSoftPurple,
-                          border: Border.fromBorderSide(BorderSide(color: Colors.white, width: 4)),
-                        ),
-                        child: const Icon(
-                          Icons.person_outline_rounded,
-                          size: 52,
-                          color: AppColors.brandPurple,
-                        ),
-                      ),
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 14,
+                      color: AppColors.profileAccent,
                     ),
-                    PositionedDirectional(
-                      bottom: 4,
-                      start: 0,
-                      child: Material(
-                        color: const Color(0xFFDF4990),
-                        shape: const CircleBorder(
-                          side: BorderSide(color: Colors.white, width: 3),
-                        ),
-                        child: IconButton(
-                          tooltip: context.tr('edit_profile'),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: onEdit,
-                          icon: const Icon(Icons.edit_rounded, color: Colors.white, size: 18),
-                        ),
+                    const SizedBox(width: 4),
+                    Text(
+                      context.tr('edit'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.profileAccent,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          name,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            color: AppColors.titleDark,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(email, style: const TextStyle(color: AppColors.hint, fontSize: 13)),
-      ],
+        ],
+      ),
     );
   }
 }
 
-class _CurveClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size s) => Path()
-    ..lineTo(0, s.height - 40)
-    ..quadraticBezierTo(s.width / 2, s.height + 30, s.width, s.height - 40)
-    ..lineTo(s.width, 0)
-    ..close();
+/// مربع أيقونة ملون (الإحصائيات والقايمة)
+class _IconTile extends StatelessWidget {
+  const _IconTile({required this.gradient, required this.icon, this.size = 36});
+
+  final LinearGradient gradient;
+  final IconData icon;
+  final double size;
 
   @override
-  bool shouldReclip(_CurveClipper old) => false;
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(size * 0.32),
+      ),
+      child: Icon(icon, size: size * 0.52, color: Colors.white),
+    );
+  }
 }
 
 class _Stat extends StatelessWidget {
   const _Stat({
+    required this.gradient,
     required this.icon,
     required this.value,
     required this.label,
-    this.iconColor = const Color(0xFF8B4CEF),
   });
 
+  final LinearGradient gradient;
   final IconData icon;
-  final Color iconColor;
   final String value;
   final String label;
 
@@ -323,38 +398,33 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
-        ),
+        padding: const EdgeInsets.fromLTRB(6, 12, 6, 12),
+        decoration: _cardDecoration(radius: 20),
         child: Column(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
+            _IconTile(gradient: gradient, icon: icon),
             const SizedBox(height: 8),
             Text(
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: 14,
                 fontWeight: FontWeight.w800,
-                color: AppColors.titleDark,
+                color: AppColors.profileInk,
+                height: 1.3,
               ),
             ),
+            const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11.5, color: AppColors.hint),
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.profileText,
+                height: 1.3,
+              ),
             ),
           ],
         ),
@@ -363,63 +433,164 @@ class _Stat extends StatelessWidget {
   }
 }
 
+/// كارت Glowy Premium + زرار "اشترك"
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.onSubscribe});
+
+  final VoidCallback onSubscribe;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsetsDirectional.only(start: 14, end: 20),
+      decoration: BoxDecoration(
+        color: AppColors.premiumBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.premiumBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.workspace_premium_outlined,
+              size: 19,
+              color: AppColors.profileAccent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  context.tr('premium_title'),
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.profileInk,
+                  ),
+                ),
+                Text(
+                  context.tr('premium_subtitle'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.profileText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          DecoratedBox(
+            decoration: const ShapeDecoration(
+              gradient: AppColors.subscribeGradient,
+              shape: StadiumBorder(),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onSubscribe,
+                child: SizedBox(
+                  width: 74,
+                  height: 32,
+                  child: Center(
+                    child: Text(
+                      context.tr('subscribe'),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _MenuRow extends StatelessWidget {
   const _MenuRow({
+    required this.gradient,
     required this.icon,
     required this.title,
     this.value,
     this.trailing,
     this.onTap,
     this.danger = false,
-    this.showChevron = true,
   });
 
+  final LinearGradient gradient;
   final IconData icon;
   final String title;
   final String? value;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// تسجيل الخروج: النص أحمر ومفيش سهم
   final bool danger;
-  final bool showChevron;
 
   @override
   Widget build(BuildContext context) {
-    final color = danger ? const Color(0xFFDF4990) : AppColors.titleDark;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: danger ? AppColors.bgSoftPink : AppColors.bgSoftPurple,
-                shape: BoxShape.circle,
+      borderRadius: BorderRadius.circular(22),
+      child: SizedBox(
+        height: 62,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: Row(
+            children: [
+              _IconTile(gradient: gradient, icon: icon, size: 38),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: danger ? AppColors.logoutText : AppColors.profileInk,
+                  ),
+                ),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: danger ? const Color(0xFFDF4990) : AppColors.brandPurple,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: color),
-              ),
-            ),
-            if (value != null)
-              Text(value!, style: const TextStyle(color: AppColors.hint, fontSize: 13)),
-            if (trailing != null) trailing!,
-            if (trailing == null && showChevron) ...[
-              const SizedBox(width: 6),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.hint),
+              if (value != null)
+                Text(
+                  value!,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.profileText,
+                  ),
+                ),
+              if (trailing != null) trailing!,
+              if (trailing == null && !danger) ...[
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 13,
+                  color: AppColors.profileMuted,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -430,6 +601,11 @@ class _Line extends StatelessWidget {
   const _Line();
 
   @override
-  Widget build(BuildContext context) =>
-      const Divider(height: 1, indent: 16, endIndent: 16, color: AppColors.dividerSoft);
+  Widget build(BuildContext context) => const Divider(
+    height: 1,
+    thickness: 1,
+    indent: 66,
+    endIndent: 20,
+    color: AppColors.menuDivider,
+  );
 }

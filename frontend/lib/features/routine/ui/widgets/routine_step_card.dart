@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:glow_skin/features/product/ui/widgets/product_image.dart';
 import 'package:glow_skin/shared/theme/app_colors.dart';
-import 'package:glow_skin/shared/localization/app_strings.dart';
 import 'package:glow_skin/features/routine/logic/models/routine_step.dart';
 import 'package:glow_skin/features/product/ui/widgets/product_l10n.dart';
 
+/// كارت خطوة في الروتين (Figma: 09 الروتين - الصباح).
+/// صورة المنتج + الاسم + وصف قصير + دايرة "خلصت".
+/// الضغط على الكارت بيفتح تفاصيل المنتج، والدايرة بتعلّم الخطوة.
 class RoutineStepCard extends StatelessWidget {
   final RoutineStep step;
   final VoidCallback onToggle;
@@ -19,138 +21,107 @@ class RoutineStepCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final product = step.product;
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Material(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF1ECFA)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.brandPurple.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 👇 الصورة
-          // Figma: صندوق أبيض بحد بنفسجي فاتح
-          Container(
-            width: 76,
-            height: 88,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE6DDF7)),
-            ),
-            child: ProductImage(product: product, iconSize: 28),
-          ),
-          const SizedBox(width: 12),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: AppColors.fieldBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onViewProduct,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: Row(
               children: [
-                Text(
-                  step.stepLabel,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: isRtl ? 0 : 0.6,
-                    color: AppColors.brandPurple,
+                // ───── صورة المنتج ─────
+                Container(
+                  width: 65,
+                  height: 79,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  context.pProductName(product),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.titleDark,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.productBoxBorder),
                   ),
+                  child: ProductImage(product: product, iconSize: 26),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  context.pProductDesc(product),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.labelPurple,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Text(
-                      context.pPrice(product.price),
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF8B4CEF),
+                const SizedBox(width: 12),
+
+                // ───── الاسم + الوصف ─────
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        context.pProductName(product),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.titleDark,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: onViewProduct,
-                      child: Row(
-                        children: [
-                          Text(
-                            context.tr('view_product'),
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.brandPurple,
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          Transform.flip(
-                            flipX: isRtl,
-                            child: const Icon(
-                              Icons.arrow_outward,
-                              size: 12,
-                              color: AppColors.brandPurple,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 4),
+                      Text(
+                        context.pProductDesc(product),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.subtitleGrey,
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+
+                // ───── دايرة "خلصت" ─────
+                GestureDetector(
+                  onTap: onToggle,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: const EdgeInsets.all(4), // مساحة ضغط أكبر
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: step.completed
+                            ? AppColors.routineDone
+                            : Colors.white,
+                        border: step.completed
+                            ? null
+                            : Border.all(
+                                color: AppColors.routineTodo,
+                                width: 2,
+                              ),
+                      ),
+                      child: step.completed
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 17,
+                              color: Colors.white,
+                            )
+                          : null,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
           ),
-
-          GestureDetector(
-            onTap: onToggle,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 26,
-              height: 26,
-              margin: const EdgeInsetsDirectional.only(start: 6),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: step.completed ? const Color(0xFF8B4CEF) : Colors.white,
-                border: Border.all(
-                  color: step.completed ? const Color(0xFF8B4CEF) : const Color(0xFFB9A6E6),
-                  width: 1.6,
-                ),
-              ),
-              child: step.completed
-                  ? const Icon(Icons.check, size: 14, color: AppColors.surface)
-                  : null,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

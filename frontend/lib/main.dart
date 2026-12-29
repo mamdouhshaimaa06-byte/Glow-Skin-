@@ -13,7 +13,6 @@ void main() async {
   final localeProvider = LocaleProvider();
   await localeProvider.loadLocale();
 
-  // ApiClient: لغة كل طلب + لو جه 401 (الجلسة انتهت) نرجع Login برسالة (SEC)
   ApiClient.currentLanguage = () => localeProvider.languageCode;
   ApiClient.onUnauthorized = () {
     final ar = localeProvider.languageCode == 'ar';

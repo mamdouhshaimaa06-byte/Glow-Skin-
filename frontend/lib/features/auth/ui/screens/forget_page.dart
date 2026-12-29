@@ -77,7 +77,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
+                    // نفس مكان اللوجو في صفحة الدخول: تحت شريط الساعة والبطارية
+                    SizedBox(height: MediaQuery.paddingOf(context).top + 16),
                     const AppLogo(fontSize: 26),
                     const Spacer(flex: 3),
                     Center(

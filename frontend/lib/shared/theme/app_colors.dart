@@ -29,7 +29,8 @@ class AppColors {
   );
 
   // ── خلفية الصفحات (بتستخدمها AppBackground بس) ──
-  static const Color bgBase = Color(0xFFF4E6F6);
+  static const Color bgBase = Color(0xFFF8F7FC);
+  static const Color splashBg = Color(0xFFF4E6F6);
   static const Color bgGlowPurple = Color(
     0xFFC5A6F7,
   ); // نفس لون التوهج الفعلي في AppBackground
@@ -42,6 +43,19 @@ class AppColors {
   ); // دواير الأيقونات، الـ chips
   static const Color bgPinkSoft = Color(0xFFFAD9E8);
   static const Color fieldFill = Color(0xFFDCCCF6);
+  // ── حقول الإدخال والاختيارات (Figma: إنشاء حساب) ──
+  static const Color fieldBorder = Color(0xFFECE9F5); // حدود الحقل العادي
+  static const Color fieldIcon = Color(0xFF9A8FBF); // أيقونات الحقول
+  static const Color fieldText = Color(0xFF3A3350); // النص اللي المستخدم بيكتبه
+  static const Color chipSelectedBg = Color(
+    0xFFF1E9FE,
+  ); // خلفية الاختيار المتحدد
+  static const Color accentViolet = Color(
+    0xFF7C3AED,
+  ); // الروابط والاختيار المتحدد
+  static const Color subtitleGrey = Color(
+    0xFF55516D,
+  ); // العناوين الفرعية والنص الثانوي
 
   // ── النصوص ──
   static const Color titleDark = Color(0xFF1B1636); // العناوين والنص الأساسي
@@ -215,14 +229,148 @@ class AppColors {
   static const Color scanFrameBorder = Color(0xFFF0B6DA);
   static const Color scanPhotoPlaceholderBg = Color(0xFFF3E8F3);
   static const Color scanPhotoPlaceholderIcon = Color(0xFFBBA7E8);
-  static const Color scanStepDoneBg = Color(0xFFD9F2E3);
-  static const Color scanStepDoneIcon = Color(0xFF2E9E6B);
-  static const Color scanStepOffBorder = Color(0xFFD9CCF0);
-  static const Color scanProgressTrack = Color(0xFFEFE6FA);
-  static const Color scanProgressStart = Color(0xFF9A5CF0);
-  static const Color scanProgressEnd = Color(0xFFEE6F92);
+  // شاشة التحليل (Figma: 06 تحليل البشرة)
+  static const Color scanStepDone = Color(
+    0xFF10B981,
+  ); // حلقة وعلامة الفحص اللي خلص
+  static const Color scanStepPending = Color(0xFFE9E4F3); // حلقة الفحص اللي لسه
+  static const Color scanProgressTrack = Color(
+    0xFFEDE5FB,
+  ); // خلفية حلقة الفحص الحالي
+  static const Color scanProgressStart = Color(
+    0xFF8B4CEF,
+  ); // الحلقة بتبدأ بنفسجي
+  static const Color scanProgressEnd = Color(0xFFED4880); // وتخلص وردي
+  static const Color scanNowTitle = Color(0xFFC2185B); // "نفحص الآن"
 
-  // ── ألوان إضافية للـ Scan ──
+  // صفحة المنتج (Figma: صفحة المنتج 1 و 2)
+  static const Color sheetHandle = Color(0xFFD9D1EA); // المقبض اللي فوق الشيت
+  static const Color favoriteRed = Color(0xFFE5253F); // القلب
+  static const Color productPrice = Color(0xFF6D3BD1); // السعر و"عرض الكل"
+  static const Color ingredientIconBg = Color(
+    0xFFF1EAFE,
+  ); // صندوق أيقونة المكوّن
+  static const Color productDivider = Color(0xFFECE7F5); // الخط بين المكونات
+  static const Color similarCardBg = Color(
+    0xFFECE6F8,
+  ); // صندوق صورة المنتج المشابه
+  static const Color warnRowBg = Color(
+    0xFFFFF4CC,
+  ); // صف المكوّن اللي عليه تحذير
+  static const Color warnIcon = Color(0xFFF2B200);
+  static const Color warnText = Color(0xFF7A5200); // "يُستخدم بحذر"
+  static const Color warnDesc = Color(
+    0xFF6B5A2A,
+  ); // وصف المكوّن اللي عليه تحذير
+
+  // مستوى المشكلة في صفحة النتيجة (Figma: 07 نتيجة بشرتك)
+
+  static const Color sevHigh = Color(0xFFE11D48); // شرط وعلامات "مرتفعة"
+  static const Color sevHighText = Color(0xFFBE123C);
+  static const Color sevMedium = Color(0xFFF59E0B); // "متوسطة"
+  static const Color sevMediumText = Color(0xFFB45309);
+  static const Color sevLow = Color(0xFF10B981); // "بسيطة"
+  static const Color sevLowText = Color(0xFF047857);
+
+  // سجل التحليلات (Figma: صفحة التقدم 9 - سجل التحليلات)
+  static const Color historyBg = Color(0xFFF8F9FA); // خلفية الصفحة
+  static const Color historyInk = Color(0xFF1F2937); // العنوان والأرقام
+  static const Color historyMuted = Color(0xFF6B7280); // "مشكلتان ظاهرتان"
+  static const Color historyCardBorder = Color(
+    0xFFE5E7EB,
+  ); // حدود الكارت العادي
+  static const Color historyAccent = Color(
+    0xFF8C5CD6,
+  ); // الكارت الأحدث والسهم و"أول تحليل"
+  static const Color calendarBorder = Color(0xFFDDD3F5); // حدود مربع التاريخ
+  static const Color calendarBand = Color(
+    0xFFE4D9FA,
+  ); // الشريط اللي فوق مربع التاريخ
+  static const Color scoreTrack = Color(0xFFEDE7FA); // خلفية دايرة الدرجة
+  static const Color scoreRing = Color(
+    0xFFED4880,
+  ); // الجزء المليان من دايرة الدرجة
+  static const Color changeUp = Color(0xFF047857); // "زادت"
+  static const Color changeDown = Color(0xFFC62828); // "قلّت"
+
+  // صفحة حسابي (Figma: حسابي)
+  static const Color profileBg = Color(0xFFF8F9FA); // خلفية الصفحة
+  static const Color profileInk = Color(0xFF1F2937); // العناوين والأرقام
+  static const Color profileText = Color(0xFF4B5563); // النص الثانوي
+  static const Color profileMuted = Color(0xFF6B7280); // الإيميل والسهم
+  static const Color profileCardBorder = Color(0xFFE5E7EB); // حدود الكروت
+  static const Color profileAccent = Color(
+    0xFF8C5CD6,
+  ); // أيقونة الصورة وزرار تعديل والـ switch
+  static const Color profileAvatarBg = Color(0xFFF3E8FF); // دايرة الصورة
+  static const Color editChipBorder = Color(0xFFD9C8F5); // حدود زرار تعديل
+  static const Color premiumBg = Color(0xFFF7F3FE); // كارت Glowy Premium
+  static const Color premiumBorder = Color(0xFFE3D8F8);
+  static const Color menuDivider = Color(0xFFEEF0F3); // الخط بين صفوف القايمة
+  static const Color logoutText = Color(0xFFC2264B); // "تسجيل الخروج"
+  static const Color cardShadow = Color(0x0D1F2937); // ظل خفيف تحت الكروت
+  // صفحة تقدم بشرتك (Figma: صفحة التقدم 6 و 7)
+  static const Color progressIconBg = Color(
+    0xFFF3EFFD,
+  ); // دواير الأيقونات وفقاعة "بداية رحلتك"
+  static const Color progressDashed = Color(
+    0xFFC9B5F5,
+  ); // الدايرة المتقطعة والرسم الفاضي
+  static const Color chartGrid = Color(0xFFECE9F2); // خطوط الرسم
+  static const Color chartAxis = Color(0xFFE2DAF3); // خط الصفر في الرسم
+  static const Color weekDayEmpty = Color(
+    0xFFDCD0F5,
+  ); // يوم الروتين اللي لسه ما خلصش
+  static const LinearGradient routineBanner = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFF7F3FE), Color(0xFFF1EAFC)],
+  );
+  // قوة كلمة المرور (Figma: new-password - قوية)
+  static const Color strengthTrack = Color(0xFFE6DDF6); // الخط الفاضي
+  static const Color strengthWeak = Color(0xFFDC2626); // "ضعيفة"
+  static const Color strengthFair = Color(0xFFD97706); // "متوسطة"
+  static const Color strengthGood = Color(0xFF65A30D); // "جيدة"
+  static const Color strengthStrong = Color(0xFF15803D); // "قوية"
+  /// أحمر في أول الخط (يمين في العربي) ← برتقالي ← أخضر في آخره
+  static const LinearGradient strengthGradient = LinearGradient(
+    begin: AlignmentDirectional.centerStart,
+    end: AlignmentDirectional.centerEnd,
+    colors: [Color(0xFFDC2626), Color(0xFFF59E0B), Color(0xFF16A34A)],
+  );
+  // مربعات الأيقونات الملونة (من فوق شمال لتحت يمين)
+  static const LinearGradient tilePurple = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFA57BEA), Color(0xFF7440CF)],
+  );
+  static const LinearGradient tilePink = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFF7FA8), Color(0xFFE93D7C)],
+  );
+  static const LinearGradient tileOrange = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFB660), Color(0xFFFF8250)],
+  );
+  static const LinearGradient tileGreen = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF3ED3A2), Color(0xFF14A277)],
+  );
+  static const LinearGradient tileRed = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFF8D82), Color(0xFFE4484E)],
+  );
+
+  /// زرار "اشترك": بنفسجي من اليمين لوردي في الشمال
+  static const LinearGradient subscribeGradient = LinearGradient(
+    begin: Alignment.centerRight,
+    end: Alignment.centerLeft,
+    colors: [Color(0xFF8B4CEF), Color(0xFFED4880)],
+  ); // ── ألوان إضافية للـ Scan ──
   static const Color scanPurple = Color(0xFF9B4FE6); // لون الزرار
   static const Color scanPink = Color(0xFFF06D8F); // لون الزرار
   static const Color scanBarTrack = Color(0xFFEFE9F7); // خلفية شريط الـ Concern
@@ -233,4 +381,16 @@ class AppColors {
   static const Color scanRingColor4 = Color(0xFFC25BC0);
   static const Color scanBgSoft = Color(0xFFF3E8F3); // نفس لون placeholder
   static const Color scanOrchid = Color(0xFFC471C2);
+
+  // صفحة الروتين (Figma: 09 الروتين)
+  static const Color toggleBg = Color(0xFFEEEAF6); // خلفية زرار الصباح/المساء
+  static const Color routineDone = Color(
+    0xFF8D5DD7,
+  ); // دايرة وشرطة الخطوة اللي خلصت
+  static const Color routineTodo = Color(
+    0xFFC9B6F0,
+  ); // دايرة وشرطة الخطوة اللي لسه
+  static const Color productBoxBorder = Color(
+    0xFFE9E0F8,
+  ); // حدود صندوق صورة المنتج
 }

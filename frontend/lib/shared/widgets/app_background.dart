@@ -1,18 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:glow_skin/shared/theme/app_colors.dart';
 
-/// الخلفية الموحدة لكل الصفحات (لون أساسي + توهج بنفسجي فوق يمين +
-/// توهج وردي تحت شمال). كل الألوان من AppColors بس، مفيش أرقام هنا.
-/// الأماكن ثابتة ومش بتتقلب في العربي، زي ما هي في Figma.
+/// الخلفية الموحدة لكل الصفحات. كل الألوان من AppColors بس.
+///   AppBackground(...)              → الـ UI الجديد: لون واحد فاتح (bgBase)
+///   AppBackground(glow: true, ...)  → الـ Splash بس: اللون القديم + توهج
+///                                     بنفسجي فوق يمين ووردي تحت شمال
 ///
 /// الاستخدام: لفّي الـ Scaffold كله وخلّيه شفاف:
 ///   AppBackground(child: Scaffold(backgroundColor: Colors.transparent, ...))
 class AppBackground extends StatelessWidget {
-  const AppBackground({super.key, required this.child, this.glowRadius = 0.8});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.glow = false,
+    this.glowRadius = 0.8,
+  });
 
   final Widget child;
 
-  /// نصف قطر التوهج كنسبة من عرض الشاشة.
+  /// true = شكل الـ Splash القديم (لون + توهج)
+  final bool glow;
+
+  /// نصف قطر التوهج كنسبة من عرض الشاشة (مع glow بس).
   final double glowRadius;
 
   RadialGradient _glow(Alignment center, Color color) => RadialGradient(
@@ -24,10 +33,19 @@ class AppBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!glow) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          const ColoredBox(color: AppColors.bgBase),
+          child,
+        ],
+      );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
-        const ColoredBox(color: AppColors.bgBase),
+        const ColoredBox(color: AppColors.splashBg),
         Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(

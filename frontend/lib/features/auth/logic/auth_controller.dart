@@ -11,10 +11,20 @@ class AuthController {
     required String name,
     required String email,
     required String password,
+    required DateTime birthdate,
+    required String gender,
+    required bool acceptedPrivacyPolicy,
   }) => AuthApi.register(
     username: name.trim(),
     email: email.trim().toLowerCase(),
     password: password,
+    // السيرفر عايز التاريخ بصيغة YYYY-MM-DD
+    birthdate:
+        '${birthdate.year.toString().padLeft(4, '0')}-'
+        '${birthdate.month.toString().padLeft(2, '0')}-'
+        '${birthdate.day.toString().padLeft(2, '0')}',
+    gender: gender,
+    acceptedPrivacyPolicy: acceptedPrivacyPolicy,
   );
 
   static Future<Map<String, dynamic>> login({
@@ -25,7 +35,8 @@ class AuthController {
   static Future<Map<String, dynamic>> verifyEmail({
     required String email,
     required String code,
-  }) => AuthApi.verifyEmail(email: email.trim().toLowerCase(), code: code.trim());
+  }) =>
+      AuthApi.verifyEmail(email: email.trim().toLowerCase(), code: code.trim());
 
   static Future<Map<String, dynamic>> resendCode({
     required String email,
@@ -65,5 +76,6 @@ class AuthController {
   static Future<void> logout() => AuthApi.logout();
 
   /// الاسم المحفوظ على الموبايل وقت الدخول (من غير طلب للسيرفر)
-  static Future<String> savedName() async => (await AuthApi.getUsername()) ?? '';
+  static Future<String> savedName() async =>
+      (await AuthApi.getUsername()) ?? '';
 }

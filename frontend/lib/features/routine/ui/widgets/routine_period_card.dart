@@ -26,7 +26,9 @@ class RoutinePeriodCard extends StatelessWidget {
     } else if (s.finished) {
       subtitle = context.tr('routine_all_done');
     } else if (s.notStarted) {
-      subtitle = context.tr('steps_not_started').replaceAll('{total}', context.digits(s.total));
+      subtitle = context
+          .tr('steps_not_started')
+          .replaceAll('{total}', context.digits(s.total));
     } else {
       subtitle = context
           .tr('steps_of')
@@ -62,12 +64,15 @@ class RoutinePeriodCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   subtitle,
-                  style: const TextStyle(fontSize: 13, color: Color(0xFF5F5975)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF5F5975),
+                  ),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: Color(0xFF1E1B3A)),
+          const Icon(Icons.chevron_right_rounded, color: Color(0xFF5F5975)),
         ],
       ),
     );
@@ -76,7 +81,12 @@ class RoutinePeriodCard extends StatelessWidget {
 
 /// Figma (الرئيسية): كارت "سلسلة التزامك"
 class StreakCard extends StatelessWidget {
-  const StreakCard({super.key, required this.streak, required this.week, this.onTap});
+  const StreakCard({
+    super.key,
+    required this.streak,
+    required this.week,
+    this.onTap,
+  });
 
   final int streak;
 
@@ -86,10 +96,9 @@ class StreakCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final days = week.length >= 7 ? week.sublist(week.length - 7) : [
-      ...List.filled(7 - week.length, false),
-      ...week,
-    ];
+    final days = week.length >= 7
+        ? week.sublist(week.length - 7)
+        : [...List.filled(7 - week.length, false), ...week];
     return _HomeCard(
       onTap: onTap,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
@@ -111,10 +120,15 @@ class StreakCard extends StatelessWidget {
                   children: [
                     Text(
                       context.tr('streak_title'),
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFF5F5975)),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: Color(0xFF5F5975),
+                      ),
                     ),
                     Text(
-                      context.tr('n_days').replaceAll('{n}', context.digits(streak)),
+                      context
+                          .tr('n_days')
+                          .replaceAll('{n}', context.digits(streak)),
                       style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -147,7 +161,11 @@ class StreakCard extends StatelessWidget {
                         : null,
                   ),
                   child: done
-                      ? const Icon(Icons.check_rounded, size: 11, color: Colors.white)
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 11,
+                          color: Colors.white,
+                        )
                       : null,
                 ),
             ],
@@ -184,7 +202,11 @@ class _GradientIcon extends StatelessWidget {
           colors: colors,
         ),
         boxShadow: [
-          BoxShadow(color: glow.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 6)),
+          BoxShadow(
+            color: glow.withValues(alpha: 0.35),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
       child: Icon(icon, color: Colors.white, size: size * 0.45),
@@ -208,7 +230,7 @@ class _HomeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF4B2E83).withValues(alpha: 0.06),
@@ -220,7 +242,7 @@ class _HomeCard extends StatelessWidget {
       child: Material(
         color: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(26),
           side: const BorderSide(color: Color(0xFFECE9F5)),
         ),
         clipBehavior: Clip.antiAlias,

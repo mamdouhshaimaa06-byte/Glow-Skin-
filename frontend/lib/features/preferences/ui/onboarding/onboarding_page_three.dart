@@ -97,28 +97,7 @@ class _OnboardingPageThreeState extends State<OnboardingPageThree>
   Widget _header() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const AppLogo(fontSize: 26),
-        TextButton(
-          onPressed: () async {
-            await StartupNavigator.finishOnboarding();
-            if (!context.mounted) return;
-            Navigator.pushNamedAndRemoveUntil(
-              context,
-              '/register',
-              (route) => false,
-            );
-          },
-          child: Text(
-            context.tr('skip'),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.titleDark, // 👈 من AppColors
-            ),
-          ),
-        ),
-      ],
+      children: [const AppLogo(fontSize: 26)],
     );
   }
 }

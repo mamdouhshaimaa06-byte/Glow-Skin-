@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/foundation.dart';
 import 'package:glow_skin/features/analysis_history/data/history_api.dart';
 import 'package:glow_skin/features/analysis_history/logic/models/progress.dart';
@@ -6,18 +8,39 @@ import 'package:glow_skin/features/analysis_history/logic/models/progress.dart';
 class ProgressCalculator {
   ProgressCalculator._();
 
-  /// null لو الطلب فشل
+  /// null لو الطلب فشل.
+  /// الرسم وآخر تحليل (بالمشاكل والصورة) في نفس الوقت (PERF)
   static Future<ProgressSummary?> load() async {
-    final r = await HistoryApi.getProgress();
+    final res = await Future.wait([
+      HistoryApi.getProgress(),
+      HistoryApi.getAnalyses(page: 1, perPage: 1),
+    ]);
+    final r = res[0];
     if (r['success'] != true) return null;
     final data = r['data'] as Map<String, dynamic>;
 
+    AnalysisEntry? latestEntry;
+    int? allTotal;
+    if (res[1]['success'] == true) {
+      final list = res[1]['data'] as Map<String, dynamic>;
+      allTotal = list['total'] as int?;
+      final items = (list['items'] as List?) ?? const [];
+      if (items.isNotEmpty) {
+        latestEntry = AnalysisEntry.fromJson(
+          items.first as Map<String, dynamic>,
+        );
+      }
+    }
+
     final points = ((data['points'] as List?) ?? const [])
-        .map((p) => ScorePoint(
-              analysisId: p['id'] ?? 0,
-              date: DateTime.tryParse(p['date'] ?? '')?.toLocal() ?? DateTime.now(),
-              score: (p['skinScore'] ?? 0) as int,
-            ))
+        .map(
+          (p) => ScorePoint(
+            analysisId: p['id'] ?? 0,
+            date:
+                DateTime.tryParse(p['date'] ?? '')?.toLocal() ?? DateTime.now(),
+            score: (p['skinScore'] ?? 0) as int,
+          ),
+        )
         .toList();
 
     final change = points.length >= 2
@@ -38,9 +61,14 @@ class ProgressCalculator {
       points: points,
       changeFromPrevious: change,
       improvedConcerns: improved,
-      total: data['count'] ?? points.length,
+      total: allTotal ?? data['count'] ?? points.length,
+      latestEntry: latestEntry,
     );
   }
+
+  /// صورة التحليل، null لو مفيش أو فشلت
+  static Future<Uint8List?> loadPhoto(int? photoId) async =>
+      photoId == null ? null : HistoryApi.getPhotoBytes(photoId);
 }
 
 /// سجل التحليلات: 20 في كل مرة، والباقي لما المستخدمة توصل لآخر الليستة (PERF)
@@ -75,8 +103,9 @@ class AnalysisHistoryController extends ChangeNotifier {
       _page++;
       _total = data['total'] ?? 0;
       _entries.addAll(
-        ((data['items'] as List?) ?? const [])
-            .map((j) => AnalysisEntry.fromJson(j as Map<String, dynamic>)),
+        ((data['items'] as List?) ?? const []).map(
+          (j) => AnalysisEntry.fromJson(j as Map<String, dynamic>),
+        ),
       );
       _computeChanges();
     } else {
@@ -91,7 +120,9 @@ class AnalysisHistoryController extends ChangeNotifier {
     for (var i = 0; i < _entries.length; i++) {
       final older = i + 1 < _entries.length ? _entries[i + 1] : null;
       _entries[i] = _entries[i].copyWith(
-        changeFromPrevious: older == null ? null : _entries[i].score - older.score,
+        changeFromPrevious: older == null
+            ? null
+            : _entries[i].score - older.score,
         isFirst: older == null && _entries.length >= _total,
       );
     }

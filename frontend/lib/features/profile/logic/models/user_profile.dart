@@ -24,7 +24,8 @@ class UserProfile {
     name: (j['name'] ?? '').toString(),
     email: (j['email'] ?? '').toString(),
     hasPassword: j['has_password'] != false,
-    skinGoals: (j['skin_goals'] as List?)?.map((e) => '$e').toList() ?? const [],
+    skinGoals:
+        (j['skin_goals'] as List?)?.map((e) => '$e').toList() ?? const [],
     currentProducts:
         (j['current_products'] as List?)?.map((e) => '$e').toList() ?? const [],
     avatarUrl: j['photo_url'],
@@ -37,6 +38,8 @@ class AccountSummary {
     required this.profile,
     this.skinType,
     this.lastScore,
+    this.lastAnalysisDate,
+    this.concernsCount,
     this.streak = 0,
     this.favoritesCount = 0,
   });
@@ -46,6 +49,12 @@ class AccountSummary {
   /// oily / dry / normal / combination (من آخر تحليل)
   final String? skinType;
   final int? lastScore;
+
+  /// تاريخ آخر تحليل (null لو مفيش تحليلات)
+  final DateTime? lastAnalysisDate;
+
+  /// عدد المشاكل الظاهرة في آخر تحليل
+  final int? concernsCount;
 
   /// أيام التزام متتالية بالروتين — FR-25
   final int streak;

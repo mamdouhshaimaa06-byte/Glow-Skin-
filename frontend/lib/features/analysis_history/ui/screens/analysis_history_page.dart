@@ -3,13 +3,13 @@ import 'package:glow_skin/features/analysis_history/logic/history_controller.dar
 import 'package:glow_skin/features/analysis_history/logic/models/progress.dart';
 import 'package:glow_skin/features/analysis_history/ui/widgets/history_format.dart';
 import 'package:glow_skin/features/analysis_history/ui/widgets/score_circle.dart';
+import 'package:glow_skin/features/skin_scan/ui/screens/results_page.dart';
 import 'package:glow_skin/shared/localization/app_strings.dart';
 import 'package:glow_skin/shared/theme/app_colors.dart';
-import 'package:glow_skin/shared/widgets/app_background.dart';
-import 'package:glow_skin/shared/widgets/app_logo.dart';
 import 'package:provider/provider.dart';
 
-/// Figma: "سجل تحليلات البشرة" (SD-09: opt Analysis History + loop pages)
+/// Figma: "صفحة التقدم 9 - سجل التحليلات" (SD-09: opt Analysis History + loop pages)
+/// التحليلات متجمعة بالشهر، والأحدث فوق. الضغط على الكارت بيفتح نتيجة التحليل.
 class AnalysisHistoryPage extends StatelessWidget {
   const AnalysisHistoryPage({super.key});
 
@@ -49,76 +49,47 @@ class _HistoryViewState extends State<_HistoryView> {
     super.dispose();
   }
 
+  /// عنوان شهر قبل أول تحليل في كل شهر
+  List<Object> _rows(List<AnalysisEntry> entries) {
+    final rows = <Object>[];
+    DateTime? month;
+    for (final e in entries) {
+      if (month == null ||
+          month.year != e.date.year ||
+          month.month != e.date.month) {
+        month = DateTime(e.date.year, e.date.month);
+        rows.add(month);
+      }
+      rows.add(e);
+    }
+    return rows;
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<AnalysisHistoryController>();
-    final entries = c.entries;
+    final rows = _rows(c.entries);
+    final latest = c.entries.isEmpty ? null : c.entries.first;
 
-    return AppBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: ListView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-            itemCount: entries.length + 2,
-            itemBuilder: (context, i) {
-              if (i == 0) return _header(context, c.total);
-              if (i == entries.length + 1) return _footer(context, c);
-              final e = entries[i - 1];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _EntryCard(entry: e, highlighted: i == 1),
-              );
-            },
-          ),
+    return Scaffold(
+      backgroundColor: AppColors.historyBg,
+      body: SafeArea(
+        child: ListView.builder(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 30),
+          itemCount: rows.length + 2,
+          itemBuilder: (context, i) {
+            if (i == 0) return const _Header();
+            if (i == rows.length + 1) return _footer(context, c);
+            final row = rows[i - 1];
+            if (row is DateTime) return _MonthTitle(month: row, first: i == 1);
+            final e = row as AnalysisEntry;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _EntryCard(entry: e, highlighted: e.id == latest?.id),
+            );
+          },
         ),
-      ),
-    );
-  }
-
-  Widget _header(BuildContext context, int total) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppLogo(fontSize: 22),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Material(
-                color: AppColors.surface,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: context.tr('back'),
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppColors.titleDark),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  context.tr('history_title'),
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.titleDark,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (total > 0)
-            Text(
-              context.tr('history_count').replaceAll('{n}', context.digits(total)),
-              style: const TextStyle(fontSize: 13, color: AppColors.hint),
-            ),
-        ],
       ),
     );
   }
@@ -127,12 +98,17 @@ class _HistoryViewState extends State<_HistoryView> {
     if (c.isLoading) {
       return const Padding(
         padding: EdgeInsets.all(20),
-        child: Center(child: CircularProgressIndicator(color: AppColors.brandPurple)),
+        child: Center(
+          child: CircularProgressIndicator(color: AppColors.historyAccent),
+        ),
       );
     }
     if (c.failed) {
       return Center(
-        child: TextButton(onPressed: c.loadMore, child: Text(context.tr('try_again'))),
+        child: TextButton(
+          onPressed: c.loadMore,
+          child: Text(context.tr('try_again')),
+        ),
       );
     }
     if (c.entries.isEmpty) {
@@ -141,7 +117,7 @@ class _HistoryViewState extends State<_HistoryView> {
         child: Text(
           context.tr('no_analyses_msg'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.labelPurple),
+          style: const TextStyle(color: AppColors.historyMuted),
         ),
       );
     }
@@ -149,124 +125,276 @@ class _HistoryViewState extends State<_HistoryView> {
   }
 }
 
-class _EntryCard extends StatelessWidget {
-  const _EntryCard({required this.entry, this.highlighted = false});
-
-  final AnalysisEntry entry;
-  final bool highlighted;
+/// زرار الرجوع (دايرة بيضا 44) + العنوان في النص
+class _Header extends StatelessWidget {
+  const _Header();
 
   @override
   Widget build(BuildContext context) {
-    final change = entry.changeFromPrevious;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: highlighted ? const Color(0xFFED4880).withValues(alpha: 0.5) : Colors.transparent,
-          width: 1.5,
-        ),
-      ),
-      child: Row(
+    return SizedBox(
+      height: 44,
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          _DateTile(date: entry.date),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (entry.isFirst)
-                  Text(
-                    context.tr('first_scan'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.titleDark,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Navigator.pop(context),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Tooltip(
+                    message: context.tr('back'),
+                    child: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 16,
+                      color: AppColors.historyInk,
                     ),
-                  )
-                else if (change != null)
-                  Row(
-                    children: [
-                      if (change != 0)
-                        Icon(
-                          change > 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
-                          color: changeColor(change),
-                          size: 22,
-                        ),
-                      Flexible(
-                        child: Text(
-                          context.changeText(change),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: changeColor(change),
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
-                const SizedBox(height: 4),
-                Text(
-                  context.visibleConcerns(entry.concernKeys.length),
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.hint),
                 ),
-              ],
+              ),
             ),
           ),
-          ScoreCircle(score: entry.score, label: context.digits(entry.score), size: 54, stroke: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 52),
+            child: Text(
+              context.tr('history_page_title'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.historyInk,
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// مربع التاريخ (الشهر فوق، اليوم تحت) زي Figma
-class _DateTile extends StatelessWidget {
-  const _DateTile({required this.date});
+/// "ديسمبر ٢٠٢٦"
+class _MonthTitle extends StatelessWidget {
+  const _MonthTitle({required this.month, required this.first});
 
-  final DateTime date;
+  final DateTime month;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 58,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.bgSoftPurple, width: 1.5),
+    return Padding(
+      padding: EdgeInsets.only(top: first ? 22 : 12, bottom: 12),
+      child: Text(
+        '${context.monthName(month)} ${context.digits(month.year)}',
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: AppColors.historyInk,
+        ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    );
+  }
+}
+
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({required this.entry, this.highlighted = false});
+
+  final AnalysisEntry entry;
+
+  /// أحدث تحليل: حدود بنفسجي
+  final bool highlighted;
+
+  void _open(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ResultsPage(
+          skinType: entry.skinType,
+          concerns: entry.concerns.take(3).toList(),
+          onBack: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(22);
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: highlighted
+              ? AppColors.historyAccent
+              : AppColors.historyCardBorder,
+          width: highlighted ? 1.5 : 1,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => _open(context),
+        child: SizedBox(
+          height: 78,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(start: 18, end: 20),
+            child: Row(
+              children: [
+                _DateTile(day: entry.date.day),
+                const SizedBox(width: 18),
+                Expanded(child: _EntryTexts(entry: entry)),
+                const SizedBox(width: 8),
+                ScoreCircle(
+                  score: entry.score,
+                  label: context.digits(entry.score),
+                  size: 46,
+                  stroke: 5,
+                  fontSize: 14,
+                  trackColor: AppColors.scoreTrack,
+                  color: AppColors.scoreRing,
+                ),
+                const SizedBox(width: 20),
+                const Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  size: 14,
+                  color: AppColors.historyAccent,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "↑ زادت ٤ نقاط" (أو "أول تحليل") وتحتها "مشكلتان ظاهرتان"
+class _EntryTexts extends StatelessWidget {
+  const _EntryTexts({required this.entry});
+
+  final AnalysisEntry entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final change = entry.changeFromPrevious;
+
+    Widget? top;
+    if (entry.isFirst) {
+      top = Text(
+        context.tr('first_analysis'),
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
+          color: AppColors.historyAccent,
+        ),
+      );
+    } else if (change != null) {
+      final color = changeColor(change);
+      top = Row(
+        children: [
+          if (change != 0) ...[
+            Icon(
+              change > 0
+                  ? Icons.arrow_upward_rounded
+                  : Icons.arrow_downward_rounded,
+              size: 15,
+              color: color,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(
+              context.changeText(change),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (top != null) ...[top, const SizedBox(height: 5)],
+        Text(
+          context.visibleConcerns(entry.concernKeys.length),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 13, color: AppColors.historyMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// مربع التاريخ زي نتيجة الحيطة: شريط بنفسجي فوق + حلقتين + رقم اليوم
+class _DateTile extends StatelessWidget {
+  const _DateTile({required this.day});
+
+  final int day;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 54,
+      height: 54,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            decoration: const BoxDecoration(
-              color: AppColors.bgSoftPurple,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: AppColors.calendarBorder),
             ),
-            child: Text(
-              context.monthName(date),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.brandPurple,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Column(
+                children: [
+                  Container(height: 16, color: AppColors.calendarBand),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        context.digits(day),
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.historyInk,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              context.digits(date.day),
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: AppColors.titleDark,
+          // الحلقتين اللي طالعين فوق المربع
+          for (final x in const [13.0, 37.0])
+            Positioned(
+              left: x,
+              top: -4,
+              child: Container(
+                width: 4,
+                height: 10,
+                decoration: BoxDecoration(
+                  color: AppColors.historyAccent,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
         ],
       ),
     );

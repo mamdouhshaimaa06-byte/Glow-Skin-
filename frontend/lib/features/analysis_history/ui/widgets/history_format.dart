@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:glow_skin/shared/localization/app_strings.dart';
+import 'package:glow_skin/shared/theme/app_colors.dart';
 
 /// تنسيق التواريخ والنصوص بلغة التطبيق (جوه build بس)
 extension HistoryFormat on BuildContext {
@@ -32,8 +33,9 @@ extension HistoryFormat on BuildContext {
 }
 
 /// لون التغيير: أخضر لو زادت، أحمر لو قلّت
+/// لون التغيير: أخضر لو زادت، أحمر لو قلّت
 Color changeColor(int change) => change > 0
-    ? const Color(0xFF047857)
+    ? AppColors.changeUp
     : change < 0
-        ? const Color(0xFFC62828)
-        : const Color(0xFF7E7794);
+    ? AppColors.changeDown
+    : AppColors.hint;

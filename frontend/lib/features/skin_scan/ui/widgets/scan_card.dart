@@ -18,15 +18,16 @@ class ScanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 29, 18, 29),
+      // Figma: كارت أبيض، حدود #ECE9F5، زوايا 30، ظل بنفسجي خفيف جداً
+      padding: const EdgeInsets.fromLTRB(23, 36, 23, 36),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.78),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: AppColors.fieldBorder),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPurple.withValues(alpha: 0.1), // 👈
-            blurRadius: 24,
+            color: const Color(0xFF4B2E83).withValues(alpha: 0.06),
+            blurRadius: 16,
             offset: const Offset(0, 8),
           ),
         ],
@@ -99,7 +100,11 @@ class ScanCard extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFF8B4CEF)),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF8B4CEF,
+                          ).withValues(alpha: 0.45),
+                        ),
                       ),
                       child: Center(
                         child: Row(

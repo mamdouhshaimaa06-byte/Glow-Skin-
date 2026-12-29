@@ -22,14 +22,22 @@ class ProfileController {
     final profile = r[0];
     if (profile['success'] != true) return null;
 
-    final latest = r[1]['success'] == true ? r[1]['data'] as Map<String, dynamic>? : null;
-    final progress = r[2]['success'] == true ? r[2]['data'] as Map<String, dynamic>? : null;
+    final latest = r[1]['success'] == true
+        ? r[1]['data'] as Map<String, dynamic>?
+        : null;
+    final progress = r[2]['success'] == true
+        ? r[2]['data'] as Map<String, dynamic>?
+        : null;
     final favorites = r[3]['success'] == true ? r[3]['data'] as List? : null;
 
     return AccountSummary(
       profile: UserProfile.fromJson(profile['data'] as Map<String, dynamic>),
       skinType: latest?['skinType']?.toString(),
       lastScore: latest?['skinScore'] as int?,
+      lastAnalysisDate: DateTime.tryParse(
+        latest?['createdAt']?.toString() ?? '',
+      )?.toLocal(),
+      concernsCount: (latest?['concernNames'] as List?)?.length,
       streak: (progress?['streak'] ?? 0) as int,
       favoritesCount: favorites?.length ?? 0,
     );

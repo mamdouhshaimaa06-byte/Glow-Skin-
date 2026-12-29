@@ -12,7 +12,6 @@ import 'package:glow_skin/features/skin_scan/ui/widgets/scan_card.dart';
 import 'package:glow_skin/shared/localization/app_strings.dart';
 import 'package:glow_skin/shared/navigation/app_routes.dart';
 import 'package:glow_skin/shared/widgets/app_logo.dart';
-import 'package:glow_skin/shared/widgets/soft_background.dart';
 
 /// App Shell → HomePage (Figma: home-ar).
 /// بيجمّع كروت من SkinScan و Routine و AnalysisHistory، وكل كارت بيجيب داتته
@@ -68,89 +67,101 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    // الخلفية جاية من MainShell (AppBackground: لون واحد #F8F7FC زي Figma)
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SoftBackground(
-        child: SafeArea(
+      body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
           onRefresh: _load,
           color: const Color(0xFF8B4CEF),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            // Figma: الكروت على بعد 20 من الحافة، والكلام على بعد 28
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
               // ───── الشعار ─────
-              const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AppLogo(fontSize: 24),
-              ),
-              const SizedBox(height: 14),
-
-              // ───── التحية + الجرس ─────
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _greeting(),
-                          style: const TextStyle(fontSize: 14, color: Color(0xFF5F5975)),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          context.tr('hello_name').replaceAll('{name}', _name),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1A0D2E),
-                            height: 1.15,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const _Bell(),
-                ],
-              ),
-              const SizedBox(height: 22),
-
-              // ───── SkinScan ─────
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 5),
-                child: ScanCard(
-                  busy: _scanning,
-                  onTakePhoto: () => _scan(PhotoSource.camera),
-                  onUpload: () => _scan(PhotoSource.gallery),
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppLogo(fontSize: 24),
                 ),
               ),
-              const SizedBox(height: 26),
+              const SizedBox(height: 10),
 
-              // ───── Routine ─────
-              Text(
-                context.tr('your_routine'),
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A0D2E),
+              // ───── التحية + الجرس ─────
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _greeting(),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              color: Color(0xFF5F5975),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            context
+                                .tr('hello_name')
+                                .replaceAll('{name}', _name),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF1C1530),
+                              height: 1.15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const _Bell(),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
+
+              // ───── SkinScan ─────
+              ScanCard(
+                busy: _scanning,
+                onTakePhoto: () => _scan(PhotoSource.camera),
+                onUpload: () => _scan(PhotoSource.gallery),
+              ),
+              const SizedBox(height: 20),
+
+              // ───── Routine ─────
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Text(
+                  context.tr('your_routine'),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1C1530),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               RoutinePeriodCard(
                 evening: false,
                 summary: _routine?.morning,
                 onTap: _goToRoutine,
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 11),
               RoutinePeriodCard(
                 evening: true,
                 summary: _routine?.evening,
                 onTap: _goToRoutine,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 11),
 
               // ───── تقدم بشرتك + سلسلة التزامك ─────
               SizedBox(
@@ -178,7 +189,6 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ),
-      ),
     );
   }
 }
@@ -189,25 +199,37 @@ class _Bell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      margin: const EdgeInsets.only(top: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.9),
-        shape: BoxShape.circle,
-      ),
+    // Figma: دايرة 47 بيضا بحدود #ECE9F5، جرس بنفسجي، ونقطة وردي بحدود بيضا
+    return SizedBox(
+      width: 47,
+      height: 47,
       child: Stack(
-        alignment: Alignment.center,
+        clipBehavior: Clip.none,
         children: [
-          const Icon(Icons.notifications_none_rounded, color: Color(0xFFED4880), size: 22),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFECE9F5)),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: Color(0xFF8B4CEF),
+              size: 24,
+            ),
+          ),
           PositionedDirectional(
-            top: 10,
-            end: 12,
+            top: 4,
+            end: 4,
             child: Container(
-              width: 7,
-              height: 7,
-              decoration: const BoxDecoration(color: Color(0xFFED4880), shape: BoxShape.circle),
+              width: 12,
+              height: 12,
+              decoration: BoxDecoration(
+                color: const Color(0xFFED4880),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+              ),
             ),
           ),
         ],

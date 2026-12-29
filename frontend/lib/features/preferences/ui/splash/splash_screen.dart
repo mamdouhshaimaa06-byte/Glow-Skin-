@@ -107,6 +107,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return AppBackground(
+      glow: true, // الـ Splash فاضل باللون القديم
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: Stack(

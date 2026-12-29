@@ -56,7 +56,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     'strength_weak',
     'strength_fair',
     'strength_good',
-    'strength_strong',
+    'strength_good', // ٣ مستويات بس: ضعيفة / متوسطة / جيدة
   ][_strength];
 
   Future<void> _reset() async {
@@ -112,7 +112,8 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 16),
+                    // نفس مكان اللوجو في صفحة الدخول: تحت شريط الساعة والبطارية
+                    SizedBox(height: MediaQuery.paddingOf(context).top + 16),
                     const AppLogo(fontSize: 26),
                     const Spacer(flex: 3),
                     Center(
@@ -222,61 +223,87 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
   }
 }
 
+/// Figma: خط واحد متدرج (أحمر ← برتقالي ← أخضر) بيتملي على قد قوة كلمة المرور،
+/// وتحته "قوة كلمة المرور" ومستوى القوة بلونه.
+/// Figma: خط واحد متدرج (أحمر ← برتقالي ← أخضر) بيتملي بالتدريج على قد قوة كلمة المرور
+/// (ضعيفة = التلت، متوسطة = التلتين، جيدة = كله)، وتحته "قوة كلمة المرور" ومستوى القوة بلونه.
 class _StrengthBar extends StatelessWidget {
   final int strength; // 0..4
   final String label;
   const _StrengthBar({required this.strength, required this.label});
 
-  static const List<Color> _barColors = [
-    AppColors.gradGreen, // 👈 من AppColors
-    AppColors.gradOrange, // 👈 من AppColors
-    AppColors.gradPink, // 👈 من AppColors
-    AppColors.gradPurple, // 👈 من AppColors
+  static const List<Color> _labelColors = [
+    AppColors.strengthWeak, // 0 (فاضي)
+    AppColors.strengthWeak, // ضعيفة
+    AppColors.strengthFair, // متوسطة
+    AppColors.strengthGood, // جيدة
   ];
+
+  /// 0 فاضي، 1 ضعيفة، 2 متوسطة، 3 جيدة
+  int get _level =>
+      strength == 0 ? 0 : (strength <= 1 ? 1 : (strength == 2 ? 2 : 3));
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final level = _level;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Row(
-            children: List.generate(4, (i) {
-              final filled = i < strength;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    left: i == 0 ? 0 : 3,
-                    right: i == 3 ? 0 : 3,
-                  ),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    height: 4,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: filled
-                          ? _barColors[i]
-                          : AppColors.mutedLilac.withValues(
-                              alpha: 0.5,
-                            ), // 👈 بدل AppColors.lavender
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: SizedBox(
+            height: 6,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: AppColors.strengthTrack),
+                ),
+                LayoutBuilder(
+                  builder: (context, c) => TweenAnimationBuilder<double>(
+                    tween: Tween(end: level / 3),
+                    duration: const Duration(milliseconds: 300),
+                    curve: Curves.easeOutCubic,
+                    // ClipRect بيقص الباقي، فالجزء المليان بس هو اللي يبان
+                    builder: (context, value, _) => ClipRect(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        widthFactor: value,
+                        // التدرج على عرض الخط كله: ضعيفة تبان حمرا، وكل ما تقوى يوصل للأخضر
+                        child: Container(
+                          width: c.maxWidth,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(3),
+                            gradient: AppColors.strengthGradient,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              );
-            }),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 52,
-          child: Text(
-            label,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: AppColors.brandPurple, // 👈 من AppColors
+              ],
             ),
           ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Text(
+              context.tr('password_strength'),
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.subtitleGrey,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: _labelColors[level],
+              ),
+            ),
+          ],
         ),
       ],
     );
